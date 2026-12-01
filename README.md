@@ -1,3 +1,5 @@
+![PioneerPlanner](banner.png)
+
 ![Version](https://img.shields.io/badge/Version-0.2.0--alpha-0891b2)
 ![Windows](https://img.shields.io/badge/Windows-x64-0078D6)
 ![Languages](https://img.shields.io/badge/Languages-English%20%2F%20French-blue)
