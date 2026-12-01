@@ -23,7 +23,7 @@
 ## Known technical debt
 - `drops.json` contains hex literals (not strict JSON); do not use it as-is in `JsonDocument.Parse`. `drops_standard.json` parses as strict JSON. Verify mapping and rates before exposing drops.
 - Intermediate natural ATA still requires console verification. Heuristic optimizer and bounded MAG search do not guarantee a global optimum.
-- Source and game-data redistribution rights must be reviewed before a public code push; current public LICENSE explicitly says the source is not public. Do not interpret free use as open source.
+- The application source is public under the source-available LICENSE; game-data and artwork redistribution rights remain to be established (see DATA-SOURCES.md). Do not interpret free use as open source.
 
 ## Build and regression (Windows, .NET 10 SDK)
 Run in solution root:
@@ -36,6 +36,6 @@ dotnet run --project .\PioneerPlanner\Tests\Regression\PioneerPlanner.Regression
 Expect 37 passed groups, zero failed. Review UI manually on Windows, including French and English. Run a fresh-install smoke test using an isolated Windows user or a backed-up save directory; do not delete real saves.
 
 ## Git workflow proposal
-- `main`: public release / documentation only until source publication is explicitly approved. Keep existing rights notices and release history.
+- `main`: public application source and release documentation. Keep existing rights notices and release history; do not commit omitted game data or artwork without confirming applicable rights.
 - Use a private working repository for full source if the code is to remain private. A branch of a public repository is public too.
 - If source publication is approved and data rights reviewed, use `develop` for staged changes and `main` for verified releases; commit each tested change with its internal milestone. Tag public versions independently (`v0.2.0-alpha`, etc.).
