@@ -12,6 +12,10 @@ A free, unofficial Windows character planner for **Phantasy Star Online Episode 
 
 [Existing downloads — GitHub Releases](https://github.com/PioneerPlanner/PioneerPlanner/releases) · [Report a bug](https://github.com/PioneerPlanner/PioneerPlanner/issues) · [Français](#français)
 
+### Game version and data sources
+
+PioneerPlanner is designed primarily for the original GameCube version of PSO Episode I & II, including its offline gameplay. Its reference data includes tables extracted from the GameCube game (notably character progression and enemy parameters), supplemented by calculated values and community technical references. It is not a Blue Burst planner. Xbox, PC and private-server-specific changes are not guaranteed to match the GameCube rules. Some values still require console verification. See [CREDITS.md](CREDITS.md) and [THIRD-PARTY-REVIEW.md](THIRD-PARTY-REVIEW.md) for provenance and redistribution limitations.
+
 ## What's new in v0.2.0-alpha
 
 - **Character management:** all 12 classes, level progression, stat caps, material limits and inference, MAG and Unit stat bonuses, local saves, search and sorting.
@@ -74,6 +78,10 @@ PioneerPlanner est conçu et développé de manière indépendante avec l’assi
 Le code est proposé sous une [licence à code source accessible](LICENSE.txt), et non une licence open source. La consultation, la compilation et les modifications personnelles non commerciales sont autorisées dans les limites de cette licence. Le dossier de revue ne contient pas les données du jeu ni les illustrations binaires en attente de vérification des droits. Il ne constitue pas une distribution exécutable complète. Les sauvegardes et préférences sont locales. Voir les [12 captures](screenshots/README.md), les [vérifications des droits](THIRD-PARTY-REVIEW.md) et les [instructions de compilation](BUILD.md).
 
 PioneerPlanner est un outil gratuit et non officiel pour **Phantasy Star Online Episode I & II sur GameCube**, disponible sous Windows et utilisable hors ligne. Il ne modifie ni le jeu ni ses sauvegardes.
+
+### Version du jeu et provenance des données
+
+PioneerPlanner est conçu principalement pour la version GameCube originale de PSO Episode I & II, notamment pour le jeu hors ligne. Ses données de référence comprennent des tables extraites du jeu GameCube (notamment la progression des personnages et les paramètres des monstres), complétées par des valeurs calculées et des références techniques communautaires. Il n'est pas conçu pour Blue Burst. Les règles propres aux versions Xbox, PC et aux serveurs privés peuvent différer ; leur compatibilité n'est pas garantie. Certaines valeurs restent à vérifier sur console. Voir les [crédits](CREDITS.md) et la [provenance des ressources](THIRD-PARTY-REVIEW.md).
 
 ### Nouveautés de la v0.2.0-alpha
 
