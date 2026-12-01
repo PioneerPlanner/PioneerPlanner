@@ -1,31 +1,9 @@
-Crédits — PioneerPlanner
+# Credits / Crédits
 
-Développement
+- Design and development / Conception et développement: PioneerPlanner.
+- Development and graphics assistance / Assistance au développement et à la création graphique: ChatGPT (OpenAI).
+- Phantasy Star Online, the game universe and original resources: SEGA and their respective rights holders. Unofficial, independent fan project; not affiliated with or endorsed by SEGA or Sonic Team.
+- Microsoft .NET 10 and WPF: their own licenses and third-party notices apply. Preserve the notices matching the actual binary distribution.
+- Technical references: [newserv](https://github.com/fuzziqersoftware/newserv), [GameFAQs Max Stats FAQ](https://gamefaqs.gamespot.com/gamecube/516243-phantasy-star-online-episode-i-and-ii/faqs/20904), [Ragol Kaitai](https://ragol-kaitai.com/en/mag/growth-rules), [Section ID reference](https://wiki.pioneer2.net/index.php?title=Section_IDs).
 
-Conception et développement : PioneerPlanner.
-
-Assistance au développement et à la création graphique : ChatGPT (OpenAI).
-
-Univers et ressources du jeu
-
-PioneerPlanner est un projet de fans consacré à Phantasy Star Online Episode I & II.
-
-Certaines données et ressources graphiques proviennent du jeu original.
-
-Phantasy Star Online, ses personnages, objets, illustrations et autres ressources appartiennent à leurs ayants droit respectifs, notamment SEGA.
-
-PioneerPlanner n'est ni affilié, ni approuvé, ni sponsorisé par SEGA ou Sonic Team.
-
-Technologies utilisées
-
-C#
-
-Microsoft .NET 10
-
-Windows Presentation Foundation (WPF)
-
-Remerciements
-
-Merci à la communauté de Phantasy Star Online qui continue de faire vivre ce jeu et son univers.
-
-Merci également aux utilisateurs qui contribueront à l'amélioration de PioneerPlanner par leurs suggestions et leurs signalements de bugs.
+References and acknowledgements do not grant rights to redistribute third-party content. See [THIRD-PARTY-REVIEW.md](THIRD-PARTY-REVIEW.md).

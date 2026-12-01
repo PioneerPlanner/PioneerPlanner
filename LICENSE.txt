@@ -1,19 +1,20 @@
-PioneerPlanner — Conditions d'utilisation
+PioneerPlanner — Source-available license / Licence à code source accessible
+Version 1.0 — Copyright © 2026 PioneerPlanner.
 
-Copyright © 2026 PioneerPlanner.
+ENGLISH
 
-Tous droits réservés sur le code et les créations originales du projet.
+1. Scope. This license applies only to original PioneerPlanner material over which the project owner holds the necessary rights, made available under this license. Third-party material, game data, trademarks and dependencies are excluded and remain subject to their own rights and licenses. No rights in SEGA or other third-party intellectual property are granted.
+2. Permissions. You may freely download, inspect, copy, compile, run and modify the covered software for personal, non-commercial use. You may submit improvements to the official project. By voluntarily submitting a contribution, you grant the project a non-exclusive, worldwide, royalty-free permission to use, modify and distribute that contribution as part of PioneerPlanner under this license, provided you have the necessary rights to do so.
+3. GitHub. Viewing and forking a public repository and other uses expressly authorized by GitHub's applicable terms of service remain permitted. This license does not restrict those platform rights. Preserve applicable copyright and license notices in copies and forks.
+4. Restrictions. Except for permissions above, applicable law, third-party licenses and GitHub's applicable terms, redistribution of the software or modified versions, reuse of covered code in other projects, resale and commercial exploitation require prior written authorization from the project owner. Do not represent an unofficial version as an official PioneerPlanner release.
+5. Warranty. The software is provided as is, without warranties to the extent permitted by applicable law. To the extent permitted by law, the project owner is not liable for losses arising from its use. Nothing in this license limits mandatory statutory rights or liabilities that cannot lawfully be excluded.
+6. Status. This is a source-available license, not an open-source license. It does not retroactively alter licenses already granted for previous releases. In the event of conflict between the language versions, the French text prevails, subject to mandatory law.
 
-PioneerPlanner est un logiciel gratuit destiné à un usage personnel et non commercial.
+FRANÇAIS
 
-L'utilisation du logiciel est autorisée gratuitement.
-
-La revente, l'exploitation commerciale, la modification et la redistribution du logiciel sans autorisation préalable de son auteur ne sont pas autorisées, sous réserve des droits prévus par la loi et des licences tierces applicables.
-
-Le code source de PioneerPlanner n'est pas public.
-
-Le logiciel est fourni en l'état, sans garantie de fonctionnement, d'exactitude des données ou de compatibilité.
-
-PioneerPlanner est un projet communautaire indépendant, non affilié à SEGA ni à Sonic Team.
-
-Les ressources appartenant à des tiers restent la propriété de leurs ayants droit et ne sont pas couvertes par la présente licence.
+1. Champ d'application. La présente licence s'applique uniquement aux éléments originaux de PioneerPlanner pour lesquels le responsable du projet détient les droits nécessaires et qui sont mis à disposition sous cette licence. Les éléments tiers, données du jeu, marques et dépendances sont exclus et restent soumis à leurs propres droits et licences. Aucun droit sur la propriété intellectuelle de SEGA ou d'autres tiers n'est accordé.
+2. Autorisations. Vous pouvez gratuitement télécharger, consulter, copier, compiler, exécuter et modifier les éléments couverts pour un usage personnel et non commercial. Vous pouvez proposer des améliorations au projet officiel. En soumettant volontairement une contribution, vous accordez au projet une autorisation non exclusive, mondiale et gratuite de l'utiliser, la modifier et la distribuer dans PioneerPlanner sous cette licence, à condition de détenir les droits nécessaires.
+3. GitHub. La consultation, la création de forks d'un dépôt public et les autres usages expressément autorisés par les conditions applicables de GitHub restent permis. Cette licence ne restreint pas ces droits liés à la plateforme. Conservez les mentions de droits d'auteur et de licence applicables dans les copies et forks.
+4. Restrictions. Sous réserve des autorisations ci-dessus, du droit applicable, des licences tierces et des conditions applicables de GitHub, la redistribution du logiciel ou de versions modifiées, la réutilisation du code couvert dans d'autres projets, la revente et l'exploitation commerciale nécessitent l'autorisation écrite préalable du responsable du projet. Ne présentez pas une version non officielle comme une publication officielle de PioneerPlanner.
+5. Garantie. Le logiciel est fourni en l'état, sans garantie dans les limites autorisées par la loi. Dans ces mêmes limites, le responsable du projet ne répond pas des pertes résultant de son utilisation. La présente licence ne limite aucun droit impératif ni aucune responsabilité qui ne peut légalement être exclue.
+6. Statut. Il s'agit d'une licence à code source accessible, et non d'une licence open source. Elle ne modifie pas rétroactivement les licences déjà accordées pour les versions antérieures. En cas de divergence entre les textes, la version française prévaut, sous réserve du droit impératif.

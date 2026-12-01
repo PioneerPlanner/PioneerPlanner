@@ -1,70 +1,27 @@
 ![PioneerPlanner](banner.png)
 
-![Version](https://img.shields.io/badge/Version-0.1.0--alpha-0891b2)
-![Windows](https://img.shields.io/badge/Windows-x64-0078D6)
-![Langue](https://img.shields.io/badge/Langue-Français-blue)
-![Prix](https://img.shields.io/badge/Prix-Gratuit-green)
+# PioneerPlanner — v0.2.0-alpha preparation
 
-[![Télécharger PioneerPlanner](https://img.shields.io/badge/TÉLÉCHARGER-PioneerPlanner-00BFFF?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/PioneerPlanner/PioneerPlanner/releases/tag/v0.1.0-alpha)
+Free, unofficial character planning and optimization tool for Phantasy Star Online Episode I & II on GameCube. Windows x64, offline, English and French.
 
-Outil gratuit de planification de personnages pour **Phantasy Star Online Episode I & II**.
+**Publication status:** this branch prepares the next release and the transition to a [source-available license](LICENSE.txt), not an open-source license. Application source and updated screenshots are awaiting upload; the new executable is not yet available. The [existing releases](https://github.com/PioneerPlanner/PioneerPlanner/releases) are unchanged.
 
-PioneerPlanner est un projet communautaire indépendant conçu pour faciliter la gestion et l’optimisation des personnages.
+## Planned v0.2.0-alpha features
 
-![Centre de commandement](screenshots/home.png)
+- Automatic build optimization for all 12 classes, including material budgets, MAG and Unit allocations, priorities and locked resources.
+- MAG encyclopedia, feeding simulator and planner, with 1,962 reference recipes, rare forms and Photon Blast selection.
+- Build comparison, saving, export and target build tracking.
+- Redesigned home and character roster, with search, sorting and class filters.
+- English and French interface, following Windows UI language on first launch.
 
-## Fonctionnalités — v0.1.0 Alpha
+## Transparency
 
-- Création et gestion de plusieurs personnages.
-- Calcul des statistiques selon la classe et le niveau.
-- Visualisation des plafonds et des points excédentaires.
-- Gestion des matériaux et de leurs limites.
-- Déduction des matériaux depuis les statistiques sans équipement.
-- Simulation manuelle des statistiques du MAG.
-- Gestion de quatre emplacements d’Units et de leurs bonus de statistiques.
+PioneerPlanner is designed for local, offline use. The project is independently developed with assistance from ChatGPT (OpenAI), as described in [Credits](CREDITS.md). The planned source snapshot omits game data and artwork pending [third-party review](THIRD-PARTY-REVIEW.md); it is not a full runnable distribution. The optimizer uses bounded, heuristic searches; a global optimum is not guaranteed. Some game progression values still need verification.
 
-### Statistiques du personnage
+See [Changelog](CHANGELOG.md), [Roadmap](ROADMAP.md) and [License](LICENSE.txt).
 
-![Statistiques](screenshots/stats.png)
+## Français
 
-### Gestion des matériaux
+PioneerPlanner est un outil gratuit et indépendant de planification de personnages PSO Episode I & II sur GameCube. La version 0.2.0-alpha est en préparation : optimiseur automatique, simulateur et planificateur de MAGs, gestion des builds, nouvelle interface bilingue. Le code applicatif sera consultable sous une licence à code source accessible, non open source. Son transfert est encore en attente, tout comme la publication de l'exécutable. Les ressources tierces restent soumises à leurs propres droits.
 
-![Matériaux](screenshots/materials.png)
-
-### MAG et Units
-
-![MAG et Units](screenshots/mag-units.png)
-
-## Limites de la version Alpha
-
-- Interface disponible uniquement en français.
-- Certaines données de progression restent provisoires.
-- Les effets spéciaux et les variantes +/− des Units ne sont pas encore simulés.
-- Les armes et armures ne sont pas incluses dans le calcul actuel.
-- La gestion complète des MAGs est prévue pour la v0.2.0.
-
-## Téléchargement
-
-La première version publique est en cours de préparation.
-
-Version portable et autonome pour Windows 64 bits. Une fois disponible, extraire entièrement l’archive ZIP avant de lancer `PioneerPlanner.exe`.
-
-## Feuille de route
-
-- **v0.2.0 :** gestion des MAGs, corrections et améliorations selon les retours.
-- **À venir :** traduction anglaise.
-
-## Retours et suggestions
-
-- [Signaler un bug](https://github.com/PioneerPlanner/PioneerPlanner/issues)
-- [Discuter du projet](https://github.com/PioneerPlanner/PioneerPlanner/discussions)
-
-## Crédits
-
-Phantasy Star Online et les ressources originales du jeu appartiennent à SEGA et à leurs ayants droit respectifs. PioneerPlanner est un projet non officiel, gratuit et indépendant de SEGA.
-
----
-
-## English overview
-
-PioneerPlanner is a free, unofficial character planner for Phantasy Star Online Episode I & II. The current alpha includes character management, stat caps, material tracking, manual MAG stat simulation and Unit stat bonuses. Some progression data is provisional. Full MAG management is planned for v0.2.0. The interface is currently French only. Feedback is welcome!
+PioneerPlanner is not affiliated with or endorsed by SEGA or Sonic Team.
