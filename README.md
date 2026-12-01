@@ -6,9 +6,11 @@
 
 # PioneerPlanner
 
+**Publication status:** the v0.2.0-alpha application source review snapshot is available. The v0.2.0-alpha Windows binary is not yet released; the existing download is v0.1.0-alpha. See [BUILD.md](BUILD.md) and [THIRD-PARTY-REVIEW.md](THIRD-PARTY-REVIEW.md).
+
 A free, unofficial Windows character planner for **Phantasy Star Online Episode I & II on GameCube**. Plan your characters, track materials, simulate MAG feeding and find builds suited to your goals. The application works offline and does not modify the game or its saves.
 
-[Download PioneerPlanner from GitHub Releases](https://github.com/PioneerPlanner/PioneerPlanner/releases) · [Report a bug](https://github.com/PioneerPlanner/PioneerPlanner/issues) · [Français](#français)
+[Existing downloads — GitHub Releases](https://github.com/PioneerPlanner/PioneerPlanner/releases) · [Report a bug](https://github.com/PioneerPlanner/PioneerPlanner/issues) · [Français](#français)
 
 ## What's new in v0.2.0-alpha
 
@@ -64,6 +66,8 @@ PioneerPlanner is an independent fan project, not affiliated with or endorsed by
 ---
 
 ## Français
+
+**État de publication :** le code applicatif de la v0.2.0-alpha est consultable. L'exécutable de cette version n'est pas encore publié ; le téléchargement disponible reste celui de la v0.1.0-alpha.
 
 PioneerPlanner est conçu et développé de manière indépendante avec l’assistance de ChatGPT (OpenAI), comme indiqué dans les [crédits](CREDITS.md).
 
