@@ -1,0 +1,446 @@
+using PioneerPlanner.Localization;
+using System;
+using System.IO;
+using System.Collections.Generic;
+using PioneerPlanner.Services;
+using System.Linq;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using PioneerPlanner.Models;
+
+namespace PioneerPlanner.Views
+{
+    public class CharacterDetailsWindow : Window
+    {
+        public CharacterDetailsWindow(Character character)
+        {
+            Title = Loc.T("L060") + character.Name;
+            Width = 1080; Height = 760; MinWidth = 690; MinHeight = 480; FontFamily = new FontFamily("Segoe UI"); FontSize = 14;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Background = new SolidColorBrush(Color.FromRgb(11,18,32));
+            Foreground = Brushes.White;
+            var root = new DockPanel { Margin = new Thickness(20) };
+            Content = root;
+            var header = new StackPanel { Margin = new Thickness(0,0,0,16) };
+            header.Children.Add(new TextBlock { Text = character.Name, FontSize = 27, FontWeight = FontWeights.SemiBold, Foreground = Paint(99,216,240) });
+            header.Children.Add(Identity(character));
+            DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
+            var tabs = new TabControl { Background = Paint(20,34,52), BorderBrush = Paint(43,65,86), Padding = new Thickness(0) };
+            root.Children.Add(tabs);
+            var general = new StackPanel { Margin = new Thickness(16) };
+            var materials = new StackPanel { Margin = new Thickness(12) };
+            var gear = new StackPanel { Margin = new Thickness(12) };
+            var goal = new StackPanel { Margin = new Thickness(12) };
+            var goalActions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var goalTab = new TabItem { Header = Loc.T("TargetBuild.Title"), Content = TabBody(goal, goalActions) };
+            var materialActions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var gearActions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            tabs.Items.Add(new TabItem { Header = Loc.T("L061"), Content = TabBody(general) });
+            tabs.Items.Add(new TabItem { Header = Loc.T("L062"), Content = TabBody(materials, materialActions) });
+            tabs.Items.Add(new TabItem { Header = Loc.T("L063"), Content = TabBody(gear, gearActions) });
+            tabs.Items.Add(goalTab);
+            var units = new List<UnitOption> { new UnitOption("", Loc.T("L064"),  -1, 0) };
+            try {
+                using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "items_catalog.json")));
+                foreach (var item in catalog.RootElement.GetProperty("items").EnumerateObject()) {
+                    var v = item.Value;
+                    if (v.GetProperty("category").GetString() != "unit") continue;
+                    var names = v.GetProperty("name");
+                    var name = names.TryGetProperty(Loc.Language, out var localized) ? localized.GetString() : null;
+                    if (string.IsNullOrWhiteSpace(name) || name == "????") name = names.GetProperty("en").GetString() ?? item.Name;
+                    if (name == "????") continue;
+                    var a = v.GetProperty("parameters");
+                    units.Add(new UnitOption(item.Name, name, a.GetProperty("Stat").GetInt32(), a.GetProperty("StatAmount").GetInt32()));
+                }
+            } catch (Exception ex) { MessageBox.Show(this, Loc.T("L065") + ex.Message); }
+            void Refresh()
+            {
+                general.Children.Clear();
+                CharacterBuildPlanView.Render(this, character, goal, goalActions);
+                void Add(string text, int size = 14) => general.Children.Add(new TextBlock { Text = text, FontSize = size, Foreground = Brushes.White, Margin = new Thickness(0,5,0,5), TextWrapping = TextWrapping.Wrap });
+                using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "characters.json")));
+                var cls = doc.RootElement.GetProperty("classes").EnumerateArray().FirstOrDefault(c => c.GetProperty("class").GetString() == character.ClassName);
+                if (cls.ValueKind == JsonValueKind.Undefined) { Add(Loc.T("L066")); return; }
+                var lvl = cls.GetProperty("levels").EnumerateArray().FirstOrDefault(l => l.GetProperty("level").GetInt32() == character.Level);
+                if (lvl.ValueKind == JsonValueKind.Undefined || !lvl.TryGetProperty("statsDisplay", out var natural)) { Add(Loc.T("L067")); return; }
+                var caps = cls.GetProperty("maxStatsDisplay");
+                // The dashboard is a presentation of the existing calculation, not a new stat engine.
+                var overview = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(0,0,0,8) };
+                void Summary(string label, string value, string detail, Brush color)
+                {
+                    var content = new StackPanel();
+                    content.Children.Add(new TextBlock { Text = label, Foreground = Paint(160,182,204), FontSize = 12, TextWrapping = TextWrapping.Wrap });
+                    content.Children.Add(new TextBlock { Text = value, Foreground = color, FontSize = 20, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0,2,0,2), TextWrapping = TextWrapping.Wrap });
+                    content.Children.Add(new TextBlock { Text = detail, Foreground = Paint(160,182,204), FontSize = 11, TextWrapping = TextWrapping.Wrap });
+                    overview.Children.Add(new Border { Background = Paint(25,42,60), CornerRadius = new CornerRadius(8), Padding = new Thickness(10,8,10,8), Margin = new Thickness(0,0,6,0), Child = content });
+                }
+                int used = MaterialInference.Read(character).Take(5).Sum();
+                int limit = MaterialInference.CommonLimit(character.ClassName);
+                int magLevel = character.MagDef + character.MagPow + character.MagDex + character.MagMind;
+                Summary(Loc.T("Character.Experience"), lvl.GetProperty("exp").GetInt64().ToString("N0"), character.Level == 200 ? Loc.T("L068") : Loc.F("L047", lvl.GetProperty("expToNext").GetInt64()), Paint(99,216,240));
+                Summary(Loc.T("Character.CommonMaterials"), $"{used}/{limit}", Loc.F(used > limit ? "Character.OverBudget" : "L056", Math.Abs(limit-used)), used > limit ? Brushes.Salmon : Paint(99,216,240));
+                Summary(Loc.T("Character.MagLevel"), $"{magLevel}/200", Loc.F("Character.UnitsEquipped", (character.UnitIds ?? Array.Empty<string>()).Take(4).Count(x => !string.IsNullOrEmpty(x))), Paint(99,216,240));
+                general.Children.Add(overview);
+                Add(Loc.T("L069"), 17);
+                var grid = new Grid { Margin = new Thickness(0,3,0,6) };
+                foreach (double width in new[] { .75, .9, .8, .8, .8, 1.15, 1.05, 2.15 })
+                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(width, GridUnitType.Star) });
+                void Row(double excess, bool hardCap, double current, int? target, params string[] cells)
+                {
+                    int r = grid.RowDefinitions.Count;
+                    bool heading = r == 0;
+                    grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    var stripe = new Border { Background = heading ? Paint(31,52,72) : r % 2 == 0 ? Paint(25,42,60) : Paint(20,34,52), CornerRadius = new CornerRadius(5) };
+                    Grid.SetRow(stripe,r); Grid.SetColumnSpan(stripe,8); grid.Children.Add(stripe);
+                    bool capped = hardCap && target.HasValue && current >= target.Value;
+                    Brush state = excess > 0 ? Brushes.Salmon : capped ? Brushes.Gold : Paint(99,216,240);
+                    for (int j=0; j<cells.Length; j++)
+                    {
+                        var t = new TextBlock { Text = cells[j], Foreground = heading ? Paint(190,207,224) : j==5 ? state : j==6 ? (hardCap ? Brushes.Gold : Paint(160,182,204)) : Brushes.White,
+                            Margin = new Thickness(6,7,3,7), TextWrapping = TextWrapping.Wrap, FontSize = heading ? 12 : 13, VerticalAlignment = VerticalAlignment.Center,
+                            FontWeight = heading || j==0 || j==5 ? FontWeights.SemiBold : FontWeights.Normal };
+                        if (j==5 && excess>0) { t.Text += $" (+{excess:0.#})"; t.ToolTip = Loc.F("L048",excess); }
+                        Grid.SetRow(t,r); Grid.SetColumn(t,j); grid.Children.Add(t);
+                    }
+                    if (heading) return;
+                    var progressCell = new StackPanel { Margin = new Thickness(6,4,8,4), VerticalAlignment = VerticalAlignment.Center };
+                    if (target.HasValue && target.Value > 0)
+                    {
+                        double remaining = Math.Max(0,target.Value-current);
+                        var bar = new Grid { Height = 6, Margin = new Thickness(0,0,0,3) };
+                        double ratio = Math.Clamp(current / target.Value, 0, 1);
+                        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ratio,GridUnitType.Star) });
+                        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1-ratio,GridUnitType.Star) });
+                        var track = new Border { Background = Paint(48,65,84), CornerRadius = new CornerRadius(3) }; Grid.SetColumnSpan(track,2); bar.Children.Add(track);
+                        bar.Children.Add(new Border { Background = state, CornerRadius = new CornerRadius(3) });
+                        progressCell.Children.Add(bar);
+                        string label = excess > 0 ? Loc.F("Character.ExcessPoints",excess) : hardCap && capped ? Loc.T("Character.CapReached") : remaining>0 ? Loc.F(hardCap ? "Character.PointsRemaining" : "Character.ToReference",remaining) : Loc.T("Character.ReferenceReached");
+                        progressCell.Children.Add(new TextBlock { Text = label, Foreground = state, FontSize = 11, TextWrapping = TextWrapping.Wrap });
+                    }
+                    else progressCell.Children.Add(new TextBlock { Text = "—", Foreground = Paint(160,182,204), FontSize = 12 });
+                    Grid.SetRow(progressCell,r); Grid.SetColumn(progressCell,7); grid.Children.Add(progressCell);
+                }
+                Row(0,false,0,null,"Stat",Loc.T("L070"),"Mat.","Mag",Loc.T("L071"),Loc.T("L072"),Loc.T("Character.MaxReference"),Loc.T("Character.Progress"));
+                bool android = new[] { "HUcast", "HUcaseal", "RAcast", "RAcaseal" }.Contains(character.ClassName);
+                int mst = Math.Min(caps.GetProperty("MST").GetInt32(), natural.GetProperty("MST").GetInt32()+ (android ? 0 : 2*character.MindMaterials));
+                string[] keys={"ATP","DFP","MST","ATA","EVP","LCK","HP","TP"};
+                int[] bonuses={2*character.PowerMaterials,2*character.DefenseMaterials,android?0:2*character.MindMaterials,0,2*character.EvadeMaterials,2*character.LuckMaterials,2*character.HpMaterials,0};
+                double[] mag = {2*character.MagPow,character.MagDef,android?0:2*character.MagMind,character.MagDex/2.0,0,0,0,0};
+                double[] ub = new double[8];
+                foreach (var id in character.UnitIds ?? new string[0]) {
+                    var u = units.FirstOrDefault(x => x.Id == id); if (u == null) continue;
+                    int[] map = {0,2,3,4,6,7,1,5};
+                    if (u.Stat >= 0 && u.Stat < 8) ub[map[u.Stat]] += u.Amount;
+                    if (u.Stat == 8) { foreach (int j in new[]{0,1,2,4,5}) ub[j]+=u.Amount; ub[3]+=u.Amount/10.0; }
+                }
+                if(android) { ub[2]=0; ub[7]=0; }
+                double mstWithGear = Math.Min(caps.GetProperty("MST").GetInt32(), mst+mag[2]+ub[2]);
+                var vitalReferences = CharacterVitalReferences.ForClass(cls);
+                for(int i=0;i<keys.Length;i++) {
+                    string key=keys[i]; int n=natural.GetProperty(key).GetInt32();
+                    bool hasHardCap=i<6 && caps.TryGetProperty(key,out _);
+                    double current=n+bonuses[i]+mag[i]+ub[i];
+                    double excess = hasHardCap ? Math.Max(0,current-caps.GetProperty(key).GetInt32()) : 0;
+                    if(hasHardCap) current=Math.Min(current,caps.GetProperty(key).GetInt32());
+                    if(key=="TP") { double factor=character.ClassName.StartsWith("FO")?1.5:1.0; bonuses[i]=android?0:(int)(factor*(mst+character.Level-1))+2*character.TpMaterials-n; current=android?0:(int)(factor*(mstWithGear+character.Level-1))+2*character.TpMaterials+ub[i]; }
+                    // Attribute the indirect MST contribution to TP to its source, without changing the total.
+                    if (key == "TP" && !android)
+                    {
+                        double factor = character.ClassName.StartsWith("FO") ? 1.5 : 1.0;
+                        double mstWithMag = Math.Min(caps.GetProperty("MST").GetInt32(),mst+mag[2]);
+                        int tpWithMaterials = (int)(factor*(mst+character.Level-1))+2*character.TpMaterials;
+                        int tpWithMag = (int)(factor*(mstWithMag+character.Level-1))+2*character.TpMaterials;
+                        int tpWithAllMst = (int)(factor*(mstWithGear+character.Level-1))+2*character.TpMaterials;
+                        mag[i] = tpWithMag-tpWithMaterials;
+                        ub[i] += tpWithAllMst-tpWithMag;
+                    }
+                    int? target = key switch
+                    {
+                        "HP" => vitalReferences.HP,
+                        "TP" => vitalReferences.TP,
+                        _ => hasHardCap ? caps.GetProperty(key).GetInt32() : null
+                    };
+                    string capText = target.HasValue ? target.Value.ToString() + (hasHardCap ? "" : "*") : "—";
+                    string Signed(double value) => value.ToString("+0.#;-0.#;0");
+                    Row(excess,hasHardCap,current,target,key,n.ToString(),Signed(bonuses[i]),Signed(mag[i]),Signed(ub[i]),((int)current).ToString(),capText);
+                }
+                general.Children.Add(grid);
+                foreach (var note in new[] { "L074", "Character.DashboardScope", "L076", "Character.MaxHpTpInfo" })
+                    general.Children.Add(new TextBlock { Text = Loc.T(note), FontSize = 11, Foreground = Paint(160,182,204), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,2,0,2) });
+            }
+            BuildMaterials(materials, materialActions, character, Refresh);
+            BuildGear(gear, gearActions, character, units, Refresh);
+            Refresh();
+        }
+        private static TextBlock Identity(Character character)
+        {
+            var identity = new TextBlock { FontSize = 14, Foreground = Paint(160,182,204), Margin = new Thickness(0,5,0,0) };
+            identity.Inlines.Add(character.ClassName + "  ·  ");
+            identity.Inlines.Add(new System.Windows.Documents.InlineUIContainer(new SectionIdIcon
+            {
+                SectionId = character.SectionId, Width = 19, Height = 19, Margin = new Thickness(0,0,5,0)
+            }) { BaselineAlignment = BaselineAlignment.Center });
+            identity.Inlines.Add(new System.Windows.Documents.Run(character.SectionId) { Foreground = SectionIdIcon.ColorFor(character.SectionId), FontWeight = FontWeights.SemiBold });
+            identity.Inlines.Add("  ·  " + Loc.F("Character.LevelLabel", character.Level));
+            return identity;
+        }
+        private static DockPanel TabBody(StackPanel body, StackPanel? actions = null)
+        {
+            var dock = new DockPanel();
+            if (actions != null)
+            {
+                var footer = new Border { Background = Paint(17,30,46), BorderBrush = Paint(43,65,86), BorderThickness = new Thickness(0,1,0,0), Padding = new Thickness(10,8,10,8), Child = actions };
+                DockPanel.SetDock(footer, Dock.Bottom); dock.Children.Add(footer);
+            }
+            dock.Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
+            return dock;
+        }
+        private static SolidColorBrush Paint(byte r, byte g, byte b) => new SolidColorBrush(Color.FromRgb(r,g,b));
+        private static void StyleField(Control field) { field.Background=Paint(30,49,68); field.Foreground=Brushes.White; field.BorderBrush=Paint(61,88,112); field.Padding=new Thickness(8,6,8,6); if(field is TextBox t) { t.CaretBrush=Brushes.White; NumericInput.Attach(t); } }
+        private static void StyleButton(Button button, bool primary) { button.Background=primary?Paint(35,104,125):Paint(35,53,73); button.Foreground=Brushes.White; button.BorderBrush=Paint(61,88,112); button.FontWeight=FontWeights.SemiBold; button.Margin=new Thickness(8,0,0,0); }
+        private static void StyleCombo(ComboBox box) { box.Background=Paint(16,30,46); box.Foreground=Brushes.White; box.BorderBrush=Paint(61,88,112); box.Padding=new Thickness(8,4,8,4); }
+        private sealed class UnitOption {
+            public string Id { get; } public string Name { get; } public int Stat { get; } public int Amount { get; }
+            public UnitOption(string id,string name,int stat,int amount) { Id=id; Name=name; Stat=stat; Amount=amount; }
+        }
+        private void BuildGear(StackPanel panel, StackPanel actions, Character character, List<UnitOption> units, Action refresh) {
+            TextBlock Text(string text, double size=14, Brush? color=null) => new TextBlock { Text=text, FontSize=size, Foreground=color ?? Brushes.White, TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,2,0,2) };
+            Border Card(UIElement child) => new Border { Child=child, Background=Paint(25,42,60), CornerRadius=new CornerRadius(8), Padding=new Thickness(8,6,8,6), Margin=new Thickness(0,0,0,6) };
+            var overview=new StackPanel(); var info=Text("",16,Brushes.Cyan); overview.Children.Add(info);
+            var progress=new ProgressBar { Minimum=0, Maximum=200, Height=9, Foreground=Brushes.Cyan, Background=Paint(48,65,84), Margin=new Thickness(0,8,0,4) }; overview.Children.Add(progress); panel.Children.Add(Card(overview));
+            var split = new Grid { Margin = new Thickness(0,0,0,8) };
+            split.ColumnDefinitions.Add(new ColumnDefinition());
+            split.ColumnDefinitions.Add(new ColumnDefinition());
+            var magPanel = new StackPanel { Margin = new Thickness(0,0,8,0) };
+            var unitPanel = new StackPanel { Margin = new Thickness(8,0,0,0) };
+            Grid.SetColumn(magPanel,0); Grid.SetColumn(unitPanel,1); split.Children.Add(magPanel); split.Children.Add(unitPanel);
+            panel.Children.Add(split);
+            magPanel.Children.Add(Text(Loc.T("L077"),19));
+            var fields=new TextBox[4]; var hints=new TextBlock[4]; int[] initial={character.MagDef,character.MagPow,character.MagDex,character.MagMind};
+            string[] names = GameConstants.StatKeys; string[] targets={"DFP","ATP","ATA","MST"}; double[] factors={1,2,0.5,2};
+            bool android=new[]{"HUcast","HUcaseal","RAcast","RAcaseal"}.Contains(character.ClassName);
+            var magGrid=new System.Windows.Controls.Primitives.UniformGrid { Columns=2 };
+            for(int i=0;i<4;i++) {
+                var content=new StackPanel(); content.Children.Add(Text(names[i],16));
+                fields[i]=new TextBox { Text=initial[i].ToString(), MinHeight=30, Margin=new Thickness(0,3,0,3) }; StyleField(fields[i]); fields[i].Padding=new Thickness(8,3,8,3); content.Children.Add(fields[i]);
+                hints[i]=Text("",12,Brushes.Cyan); content.Children.Add(hints[i]);
+                var card=Card(content); card.Margin=new Thickness(0,0,8,8); magGrid.Children.Add(card);
+            }
+            magPanel.Children.Add(magGrid);
+            unitPanel.Children.Add(Text(Loc.T("L078"),19));
+            unitPanel.Children.Add(Text(Loc.T("L079"),12,Paint(160,182,204)));
+            var boxes=new ComboBox[4]; var unitHints=new TextBlock[4];
+            var unitGrid=new System.Windows.Controls.Primitives.UniformGrid { Columns=2 };
+            string UnitBonus(UnitOption? u) {
+                if(u==null || u.Id=="") return Loc.T("L080");
+                string[] stats={"ATP","MST","ATA","EVP","HP","TP","DFP","LCK"};
+                if(u.Stat>=0 && u.Stat<8) return android && (u.Stat==1 || u.Stat==5) ? Loc.T("L081") : $"+{u.Amount} {stats[u.Stat]}";
+                if(u.Stat==8) return Loc.F("L049", u.Amount, u.Amount/10.0);
+                return Loc.T("L082");
+            }
+            for(int i=0;i<4;i++) {
+                int slot=i; var content=new StackPanel(); content.Children.Add(Text(Loc.T("L083")+(i+1),15));
+                boxes[i]=new ComboBox { ItemsSource=units, DisplayMemberPath="Name", SelectedValuePath="Id", IsTextSearchEnabled=true, Margin=new Thickness(0,3,0,3), MinHeight=32, MaxDropDownHeight = 360 };
+                StyleCombo(boxes[i]);
+                boxes[i].SelectedValue=character.UnitIds != null && i<character.UnitIds.Length ? character.UnitIds[i] ?? "" : ""; if(boxes[i].SelectedIndex<0) boxes[i].SelectedIndex=0;
+                content.Children.Add(boxes[i]); unitHints[i]=Text(UnitBonus(boxes[i].SelectedItem as UnitOption),12,Brushes.Cyan); content.Children.Add(unitHints[i]);
+                boxes[i].SelectionChanged+=(_,_)=>unitHints[slot].Text=UnitBonus(boxes[slot].SelectedItem as UnitOption);
+                var card=Card(content); card.Margin=new Thickness(0,0,8,8); unitGrid.Children.Add(card);
+            }
+            unitPanel.Children.Add(unitGrid);
+            panel.Children.Add(Text(Loc.T("L084"),12,Paint(160,182,204)));
+            var save=new Button { Content=Loc.T("L085"), Padding=new Thickness(12,7,12,7) }; StyleButton(save,true); actions.Children.Add(save);
+            int[] v=new int[4];
+            bool Validate() {
+                bool valid=true; var parsed=new bool[4];
+                for(int i=0;i<4;i++) { parsed[i]=int.TryParse(fields[i].Text,out v[i]) && v[i]>=0 && v[i]<=200; if(!parsed[i]) v[i]=0; valid &= parsed[i]; }
+                int sum=v.Sum(); bool ok=valid && sum<=200 && (sum==0 || sum>=5);
+                info.Text=!valid ? Loc.T("L086") : sum>200 ? Loc.F("L050", sum, sum-200) : sum>0 && sum<5 ? Loc.F("L051", sum) : Loc.F("L052", sum, 200-sum);
+                info.Foreground=ok?Brushes.Cyan:Brushes.Salmon; progress.Foreground=info.Foreground; progress.Value=Math.Min(200,sum);
+                for(int i=0;i<4;i++) { int max=Math.Max(0,200-sum+v[i]); bool fieldOk=parsed[i] && v[i]<=max; fields[i].BorderBrush=fieldOk?Paint(61,88,112):Brushes.Salmon; hints[i].Foreground=fieldOk?Brushes.Cyan:Brushes.Salmon; hints[i].Text=Loc.F("L053", (android && i==3?0:v[i]*factors[i]), targets[i], max); }
+                return ok;
+            }
+            foreach(var f in fields) f.TextChanged+=(_,_)=>save.IsEnabled=Validate(); save.IsEnabled=Validate();
+            save.Click+=(_,_)=>{ if(!Validate()) return; try { var service=new CharacterService(); var stored=service.LoadCharacters().Find(x=>x.Id==character.Id) ?? throw new InvalidOperationException(Loc.T("L087"));
+                var ids=boxes.Select(x=>x.SelectedValue as string ?? "").ToArray();
+                stored.MagDef=v[0]; stored.MagPow=v[1]; stored.MagDex=v[2]; stored.MagMind=v[3]; stored.UnitIds=ids; service.UpdateCharacter(stored);
+                character.MagDef=v[0]; character.MagPow=v[1]; character.MagDex=v[2]; character.MagMind=v[3]; character.UnitIds=ids; refresh(); MessageBox.Show(this,Loc.T("L088"));
+            } catch(Exception ex) { MessageBox.Show(this,ex.Message); } };
+        }
+        private void BuildMaterials(StackPanel panel, StackPanel actions, Character character, Action refresh)
+        {
+            bool android = MaterialInference.IsAndroid(character.ClassName);
+            int limit = MaterialInference.CommonLimit(character.ClassName);
+            string[] names = { "Power (ATP)", "Mind (MST)", "Defense (DFP)", "Evade (EVP)", "Luck (LCK)", "HP", "TP" };
+            int[] initial = MaterialInference.Read(character);
+            var fields = new TextBox[7];
+            var limits = new TextBlock[7];
+            var summary = new TextBlock { Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,5) };
+            var summaryCard = new Border { Background=Paint(28,48,67), CornerRadius=new CornerRadius(8), Padding=new Thickness(12,7,12,8), Margin=new Thickness(0,0,0,8) };
+            var summaryPanel = new StackPanel(); summaryCard.Child=summaryPanel; summaryPanel.Children.Add(summary);
+            var progress = new ProgressBar { Minimum=0, Maximum=limit, Height=9, Foreground=Brushes.Cyan, Background=Paint(48,65,84) }; summaryPanel.Children.Add(progress); panel.Children.Add(summaryCard);
+            var materialGrid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
+            panel.Children.Add(materialGrid);
+            for (int i = 0; i < names.Length; i++)
+            {
+                var row = new DockPanel { Margin = new Thickness(0) };
+                var field = new TextBox { Text = initial[i].ToString(), Width = 80, Padding = new Thickness(5), IsEnabled = !(android && (i == 1 || i == 6)) };
+                StyleField(field); field.Padding = new Thickness(8,3,8,3); field.MinHeight = 32; field.VerticalAlignment = VerticalAlignment.Center; field.Margin = new Thickness(8,0,0,0); fields[i] = field;
+                DockPanel.SetDock(field, Dock.Right);
+                row.Children.Add(field);
+                var label = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                label.Children.Add(new TextBlock { Text = names[i], Foreground = Brushes.White });
+                limits[i] = new TextBlock { Foreground = Brushes.Cyan, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+                label.Children.Add(limits[i]);
+                row.Children.Add(label);
+                materialGrid.Children.Add(new Border { Child=row, Background=Paint(25,42,60), CornerRadius=new CornerRadius(8), Padding=new Thickness(10,5,10,5), Margin=new Thickness(0,0,6,6) });
+            }
+            var save = new Button { Content = Loc.T("L089"), Padding = new Thickness(12,7,12,7) };
+            StyleButton(save,true); actions.Children.Add(save);
+            int[] values = new int[7];
+            bool Validate()
+            {
+                bool valid = true;
+                for (int i = 0; i < 7; i++)
+                {
+                    int max = i < 5 ? limit : 125;
+                    if (android && (i == 1 || i == 6)) max = 0;
+                    if (!int.TryParse(fields[i].Text, out values[i]) || values[i] < 0 || values[i] > max)
+                    {
+                        values[i] = 0;
+                        valid = false;
+                    }
+                }
+                int total = values.Take(5).Sum();
+                for (int i = 0; i < 7; i++)
+                {
+                    int max = i < 5 ? Math.Max(0, limit - (total - values[i])) : 125;
+                    if (android && (i == 1 || i == 6)) max = 0;
+                    bool ok = int.TryParse(fields[i].Text, out int entered) && entered >= 0 && entered <= max;
+                    limits[i].Text = !fields[i].IsEnabled ? Loc.T("L090") :
+                        Loc.F("L054", max, Math.Max(0, max - values[i]));
+                    limits[i].Foreground = ok ? Brushes.Cyan : Brushes.Salmon;
+                    fields[i].BorderBrush = ok ? Paint(61,88,112) : Brushes.Salmon;
+                    valid &= ok;
+                }
+                valid &= total <= limit;
+                progress.Value = Math.Min(limit,total); progress.Foreground = valid ? Brushes.Cyan : Brushes.Salmon;
+                summary.Foreground = valid ? Brushes.Cyan : Brushes.Salmon;
+                summary.Text = Loc.F("L055", total, limit) +
+                    (total <= limit ? Loc.F("L056", limit-total) : Loc.F("L057", total-limit)) +
+                    Loc.F("L058", values[5], 125-values[5]) +
+                    (android ? Loc.T("L101") : Loc.F("L059", values[6], 125-values[6])) +
+                    (valid ? "" : Loc.T("L102"));
+                return valid;
+            }
+            void Persist(int[] counts)
+            {
+                var service = new CharacterService();
+                var stored = service.LoadCharacters().Find(c => c.Id == character.Id) ?? throw new InvalidOperationException(Loc.T("L087"));
+                MaterialInference.Apply(stored, counts);
+                service.UpdateCharacter(stored);
+                MaterialInference.Apply(character, counts);
+            }
+            var infer = new Button { Content = Loc.T("L091"), Padding = new Thickness(12,6,12,6), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0) };
+            panel.Children.Insert(1, infer);
+            panel.Children.Insert(2, new TextBlock { Text = Loc.T("Character.ImportHint"), Foreground = Paint(160,182,204), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,4,0,7) });
+            infer.Click += (_, _) =>
+            {
+                try
+                {
+                    using var data = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "characters.json")));
+                    var cls = data.RootElement.GetProperty("classes").EnumerateArray().First(c => c.GetProperty("class").GetString() == character.ClassName);
+                    var natural = cls.GetProperty("levels").EnumerateArray().First(l => l.GetProperty("level").GetInt32() == character.Level).GetProperty("statsDisplay");
+                    var caps = cls.GetProperty("maxStatsDisplay");
+                    var dialog = new Window { Title = Loc.T("L092"), Width = 800, Height = 540, MinWidth = 440, MinHeight = 380, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Paint(11,18,32), Foreground = Brushes.White, FontFamily = new FontFamily("Segoe UI"), FontSize = 14 };
+                    var root = new DockPanel { Margin = new Thickness(16) }; dialog.Content = root;
+                    var heading = new StackPanel { Margin = new Thickness(0,0,0,8) };
+                    heading.Children.Add(new TextBlock { Text = Loc.T("L092"), Foreground = Paint(99,216,240), FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+                    heading.Children.Add(Identity(character));
+                    DockPanel.SetDock(heading,Dock.Top); root.Children.Add(heading);
+                    var footer = new StackPanel { Margin = new Thickness(0,8,0,0) };
+                    var error = new TextBlock { Foreground = Brushes.Salmon, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,8), Visibility = Visibility.Collapsed };
+                    footer.Children.Add(error);
+                    var actionsRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+                    var cancel = new Button { Content = Loc.T("L028"), IsCancel = true };
+                    var calc = new Button { Content = Loc.T("Character.CalculateSave"), IsDefault = true }; StyleButton(calc,true);
+                    actionsRow.Children.Add(cancel); actionsRow.Children.Add(calc); footer.Children.Add(actionsRow);
+                    DockPanel.SetDock(footer,Dock.Bottom); root.Children.Add(footer);
+                    var content = new StackPanel();
+                    root.Children.Add(new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+                    content.Children.Add(new TextBlock { Text = Loc.T("Character.ImportInstructions"), Foreground = Paint(190,207,224), FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,8) });
+                    var inputGrid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 };
+                    content.Children.Add(inputGrid);
+                    content.SizeChanged += (_, e) => {
+                        int columns = e.NewSize.Width >= 580 ? 3 : 2;
+                        if (inputGrid.Columns != columns) inputGrid.Columns = columns;
+                    };
+                    var inputs = new TextBox[7];
+                    // Preserve valid unsaved edits as well as saved counts when reopening import.
+                    var preferred = Validate() ? (int[])values.Clone() : MaterialInference.Read(character);
+                    var suggested = MaterialInference.SuggestedStats(character,natural,caps,preferred);
+                    for (int i=0;i<7;i++)
+                    {
+                        var card = new StackPanel();
+                        card.Children.Add(new TextBlock { Text = MaterialInference.Keys[i], Foreground = Brushes.White, FontWeight = FontWeights.SemiBold });
+                        inputs[i] = new TextBox { Text = suggested[i].ToString(), MinHeight = 30, Margin = new Thickness(0,3,0,2), IsEnabled = !(android && (i==1 || i==6)) };
+                        StyleField(inputs[i]); inputs[i].Padding = new Thickness(8,3,8,3); card.Children.Add(inputs[i]);
+                        card.Children.Add(new TextBlock { Text = Loc.F("Character.BaseStat", natural.GetProperty(MaterialInference.Keys[i]).GetInt32()), Foreground = Paint(160,182,204), FontSize = 12 });
+                        inputGrid.Children.Add(new Border { Child = card, Background = Paint(25,42,60), CornerRadius = new CornerRadius(8), Padding = new Thickness(8,5,8,5), Margin = new Thickness(0,0,6,6) });
+                    }
+                    void ShowError(string message, int index = -1)
+                    {
+                        error.Text = message; error.Visibility = Visibility.Visible;
+                        if(index>=0) { inputs[index].BorderBrush = Brushes.Salmon; inputs[index].BringIntoView(); inputs[index].Focus(); }
+                    }
+                    foreach (var input in inputs) input.TextChanged += (_,_) => { input.BorderBrush = Paint(61,88,112); error.Visibility = Visibility.Collapsed; };
+                    calc.Click += (_,_) =>
+                    {
+                        var actual = new int[7];
+                        for(int i=0;i<7;i++) if(!int.TryParse(inputs[i].Text,out actual[i])) { ShowError(Loc.T("L095"),i); return; }
+                        if(!MaterialInference.TryInfer(character.ClassName,character.Level,natural,caps,actual,out var counts,out var reason,out int index,preferred))
+                        {
+                            string message;
+                            if (reason == "L097" && index >= 0 && !(android && (index==1 || index==6)))
+                            {
+                                long reference = index == 6
+                                    ? (long)((character.ClassName.StartsWith("FO", StringComparison.Ordinal) ? 1.5 : 1.0) * (Math.Min(actual[1],caps.GetProperty("MST").GetInt32()) + (long)character.Level - 1))
+                                    : natural.GetProperty(MaterialInference.Keys[index]).GetInt32();
+                                long delta = actual[index] - reference;
+                                message = delta < 0
+                                    ? Loc.F("Character.ImportRuleBelowBase", MaterialInference.Keys[index], actual[index], reference)
+                                    : Loc.F("Character.ImportRuleEven", MaterialInference.Keys[index], reference);
+                            }
+                            else
+                            {
+                                message = Loc.T(reason);
+                            }
+                            ShowError(message,index); return;
+                        }
+                        try { Persist(counts); }
+                        catch(Exception ex) { ShowError(Loc.T("L100")+ex.Message); return; }
+                        for(int i=0;i<7;i++) fields[i].Text = counts[i].ToString();
+                        save.IsEnabled = Validate(); refresh(); dialog.DialogResult = true;
+                    };
+                    dialog.ShowDialog();
+                }
+                catch(Exception ex) { MessageBox.Show(this, Loc.T("L100")+ex.Message); }
+            };
+            foreach (var field in fields) field.TextChanged += (_, _) => save.IsEnabled = Validate();
+            save.IsEnabled = Validate();
+            save.Click += (_, _) =>
+            {
+                if (!Validate()) return;
+                try
+                {
+                    Persist(values);
+                    refresh();
+                    MessageBox.Show(this, Loc.T("L099"));
+                }
+                catch (Exception ex) { MessageBox.Show(this, Loc.T("L100") + ex.Message); }
+            };
+        }
+    }
+}

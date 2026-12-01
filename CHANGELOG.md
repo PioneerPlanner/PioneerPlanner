@@ -1,12 +1,12 @@
 # Changelog / Historique des versions
 
-## v0.2.0-alpha (in preparation)
+## v0.2.0-alpha
 
 ### Added
 - Full MAG manager: evolution browser, feeding simulator, feeding tables, Photon Blasts, saved MAGs and selected cell evolutions.
 - MAG planner with 1,962 reference recipes, custom target search, rare-form requirements, owner transfers and feeding reports.
 - Automatic character build optimizer for all 12 classes: materials, MAG and Unit constraints, stat priorities and long-term level projections.
-- Compare up to four builds, save/load .ppbuild files, export text reports and attach a target build to a saved character.
+- Compare up to four builds, save/load `.ppbuild` files, export text reports and attach a target build to a saved character.
 - Dedicated My Characters page with search, class filters, sorting and progress indicators; home dashboard.
 - English localization and automatic Windows UI language selection, with manual override.
 - 37 regression test groups in the development project, covering simulation, recipe replay, progression, optimization and persistence.

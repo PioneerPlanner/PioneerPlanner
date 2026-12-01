@@ -1,0 +1,30 @@
+<Window x:Class="PioneerPlanner.Views.CreateCharacterWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="{DynamicResource L021}" Width="530" Height="550" MinWidth="400" MinHeight="330" WindowStartupLocation="CenterOwner" Background="{StaticResource PioneerBackground}" Foreground="{StaticResource PioneerText}" FontFamily="Segoe UI" FontSize="14">
+ <Window.Resources>
+  <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource PioneerText}"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+ </Window.Resources>
+ <Grid Margin="24">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <StackPanel Margin="0,0,0,18">
+   <TextBlock x:Name="FormTitle" Text="{DynamicResource L021}" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource PioneerAccent}"/>
+   <TextBlock x:Name="FormSubtitle" Text="{DynamicResource L022}" Foreground="#9CB5CB" Margin="0,5,0,0"/>
+  </StackPanel>
+  <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+   <Border Background="{StaticResource PioneerSurface}" CornerRadius="10" Padding="18">
+    <StackPanel>
+     <TextBlock Text="{DynamicResource L023}" Margin="0,0,0,6"/><TextBox x:Name="NameInput" MaxLength="12" MinHeight="38"/>
+     <TextBlock Text="{DynamicResource L024}" Margin="0,14,0,6"/><ComboBox x:Name="ClassInput" MinHeight="38" MaxDropDownHeight="330"/>
+     <TextBlock Text="{DynamicResource L025}" Margin="0,14,0,6"/><ComboBox x:Name="SectionInput" MinHeight="38" MaxDropDownHeight="330"/>
+     <TextBlock Text="{DynamicResource L026}" Margin="0,14,0,6"/><TextBox x:Name="LevelInput" MinHeight="38" Text="1" MaxLength="3"/>
+     <CheckBox x:Name="OnlineInput" Content="{DynamicResource L027}" Foreground="{StaticResource PioneerText}" Margin="0,18,0,0"/>
+    </StackPanel>
+   </Border>
+  </ScrollViewer>
+  <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+   <Button Content="{DynamicResource L028}" Margin="0,0,10,0" IsCancel="True"/>
+   <Button x:Name="ConfirmButton" Content="{DynamicResource L029}" Background="#24536C" BorderBrush="{StaticResource PioneerAccent}" Click="CreateButton_Click" IsDefault="True"/>
+  </StackPanel>
+ </Grid>
+</Window>

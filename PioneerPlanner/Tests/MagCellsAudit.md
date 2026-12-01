@@ -1,0 +1,7 @@
+# V16.6.5 — Cell evolutions (simulator first)
+
+Reference: https://ragol-kaitai.com/en/mag/growth-rules (Cells & Kits; GameCube Episode I & II Plus, Japanese release). The source documents the thresholds, ID parity, and specific base forms. The local items_catalog.json supplies internal form/item IDs and feeding tables.
+
+Scope: manual use in the simulator, including the console-kit chain and both Heart of Devil evolutions. No acquisition/drop, inventory, online access or equip-restriction simulation; the owner level is explicitly requested for console kits. Conditions are not independently certified for other regional builds. Elenor is not offered as a cell target. No route search or optimizer integration in this patch; route steps currently represent food only. Cells are recorded as single undoable actions using the existing save format, not counted as feed cycles. The three early-numbered cell forms (Pitri, Soniti, Preta) are now permanent and classified as special in the encyclopedia. Rare recipes and JSON data are unchanged.
+
+Windows validation: build and run Tests/Run-Regression.cmd (26 groups expected). In the simulator create a normal Mag level 100 with exact stats (DEF 5, POW 95, DEX/MIND 0), select Viridia, apply Cell of MAG 502; check Soniti, unchanged stats and PBs, undo, repeat with Greennill (Pitri), save/reload. Test Pian IQ/synchro thresholds and the Mark3 owner-level restriction. Verify feeding after cell application keeps its form. Cell consumption is not a food action for the minimum cycle estimate.

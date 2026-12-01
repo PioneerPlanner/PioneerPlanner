@@ -1,0 +1,149 @@
+<Window x:Class="PioneerPlanner.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:views="clr-namespace:PioneerPlanner.Views"
+ Title="Pioneer Planner" Height="800" Width="1280" MinHeight="600" MinWidth="950"
+ WindowStartupLocation="CenterScreen" Background="#0B1220" FontFamily="Segoe UI">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#182638"/>
+   <Setter Property="Foreground" Value="#D9E7F5"/>
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Height" Value="46"/>
+   <Setter Property="Margin" Value="12,4"/>
+   <Setter Property="Padding" Value="16,0"/>
+   <Setter Property="FontSize" Value="14"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="HorizontalContentAlignment" Value="Left"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/></Border>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="Background" Value="#25435C"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonBorder" Property="Background" Value="#32647D"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBorder" Property="Background" Value="#131F2C"/><Setter Property="Foreground" Value="#718094"/><Setter Property="Cursor" Value="Arrow"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ <Style x:Key="SectionIdText" TargetType="TextBlock"><Setter Property="Foreground" Value="#8CA4BC"/><Setter Property="FontWeight" Value="SemiBold"/><Style.Triggers><DataTrigger Binding="{Binding SectionId}" Value="Viridia"><Setter Property="Foreground" Value="#35CBA1"/></DataTrigger><DataTrigger Binding="{Binding SectionId}" Value="Greennill"><Setter Property="Foreground" Value="#83CF52"/></DataTrigger><DataTrigger Binding="{Binding SectionId}" Value="Skyly"><Setter Property="Foreground" Value="#65CBFF"/></DataTrigger><DataTrigger Binding="{Binding SectionId}" Value="Bluefull"><Setter Property="Foreground" Value="#688EFF"/></DataTrigger><DataTrigger Binding="{Binding SectionId}" Value="Purplenum"><Setter Property="Foreground" Value="#B48AFF"/></DataTrigger><DataTrigger Binding="{Binding SectionId}" Value="Pinkal"><Setter Property="Foreground" Value="#F18CC9"/></DataTrigger><DataTrigger Binding="{Binding SectionId}" Value="Redria"><Setter Property="Foreground" Value="#FF6464"/></DataTrigger><DataTrigger Binding="{Binding SectionId}" Value="Oran"><Setter Property="Foreground" Value="#FFA34F"/></DataTrigger><DataTrigger Binding="{Binding SectionId}" Value="Yellowboze"><Setter Property="Foreground" Value="#F3D54E"/></DataTrigger><DataTrigger Binding="{Binding SectionId}" Value="Whitill"><Setter Property="Foreground" Value="#F0F4FA"/></DataTrigger></Style.Triggers></Style><Style x:Key="CharacterAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#25445D"/><Setter Property="Foreground" Value="#EAF4FF"/><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="Padding" Value="14,0"/><Setter Property="MinWidth" Value="88"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Shell" Background="{TemplateBinding Background}" BorderBrush="#42647F" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shell" Property="Background" Value="#35617C"/><Setter TargetName="Shell" Property="BorderBrush" Value="#63D8F0"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Shell" Property="Background" Value="#19364C"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style> 
+ <Style x:Key="DashboardCard" TargetType="Border">
+  <Setter Property="Background" Value="#142234"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Padding" Value="16"/><Setter Property="Margin" Value="0,0,10,10"/>
+ </Style>
+ <Style x:Key="PageTitle" TargetType="TextBlock"><Setter Property="FontSize" Value="28"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#E1ECF7"/></Style>
+ <Style x:Key="SectionTitle" TargetType="TextBlock"><Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#E1ECF7"/></Style>
+ <Style x:Key="Muted" TargetType="TextBlock"><Setter Property="Foreground" Value="#9CB5CB"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="FontSize" Value="12"/></Style>
+ <Style x:Key="Metric" TargetType="TextBlock"><Setter Property="Foreground" Value="#5DE0F5"/><Setter Property="FontSize" Value="30"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,5,0,0"/></Style>
+ <Style x:Key="PageAction" TargetType="Button" BasedOn="{StaticResource CharacterAction}"><Setter Property="Height" Value="35"/><Setter Property="Margin" Value="0"/><Setter Property="MinWidth" Value="0"/><Setter Property="FontSize" Value="13"/></Style>
+ <Style x:Key="RosterSearchField" TargetType="TextBox">
+  <Setter Property="Background" Value="#101E2E"/>
+  <Setter Property="Foreground" Value="#EAF4FF"/>
+  <Setter Property="CaretBrush" Value="#63D8F0"/>
+  <Setter Property="SelectionBrush" Value="#31536B"/>
+  <Setter Property="BorderBrush" Value="#304B63"/>
+  <Setter Property="BorderThickness" Value="1"/>
+  <Setter Property="FontSize" Value="14"/>
+  <Setter Property="Padding" Value="10,0"/>
+  <Setter Property="VerticalContentAlignment" Value="Center"/>
+  <Setter Property="TextWrapping" Value="NoWrap"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+   <Border x:Name="SearchShell" CornerRadius="7" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+    <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"/>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="SearchShell" Property="BorderBrush" Value="#63D8F0"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="SearchShell" Property="Opacity" Value="0.45"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ </Window.Resources>
+ <Grid>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border Background="#101C2C" BorderBrush="#24374C" BorderThickness="0,0,1,0">
+   <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="18,22,18,18">
+     <TextBlock Text="PIONEER" FontSize="28" FontWeight="Bold" Foreground="#5DE0F5"/>
+     <TextBlock Text="P L A N N E R" FontSize="17" Foreground="#E1ECF7"/>
+     <TextBlock Text="EPISODE I &amp; II" FontSize="11" Margin="0,8,0,0" Foreground="#718CA6"/>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,12"><Button Content="{DynamicResource L001}" Click="Settings_Click" Height="36" Margin="8,2"/><TextBlock x:Name="VersionLabel" Text="" Foreground="#718CA6" FontSize="11" Margin="16,8,0,0"/></StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+     <TextBlock Text="{DynamicResource L002}" Foreground="#718CA6" FontSize="11" Margin="16,0,0,7"/>
+     <Button x:Name="HomeNav" Content="{DynamicResource L003}" Click="Home_Click" Height="38" Margin="8,2" Padding="12,0" Background="#20465C" Foreground="#5DE0F5"/>
+     <Button x:Name="CharactersNav" Content="{DynamicResource L004}" Click="Characters_Click" Height="38" Margin="8,2" Padding="12,0"/>
+     <Button Content="{DynamicResource L005}" IsEnabled="False" Height="38" Margin="8,2" Padding="12,0" FontSize="13"/>
+     <Button Content="{DynamicResource L006}" IsEnabled="False" Height="38" Margin="8,2" Padding="12,0"/>
+     <Button Content="{DynamicResource L007}" IsEnabled="False" Height="38" Margin="8,2" Padding="12,0"/>
+     <Button Content="{DynamicResource L008}" Click="Mags_Click" Height="38" Margin="8,2" Padding="12,0"/>
+     <Button Content="{DynamicResource Optimizer.Navigation}" Click="Optimizer_Click" Height="38" Margin="8,2" Padding="12,0"/>
+     <Button Content="Tekker" IsEnabled="False" Height="38" Margin="8,2" Padding="12,0"/>
+     <Button Content="{DynamicResource L009}" IsEnabled="False" Height="38" Margin="8,2" Padding="12,0"/>
+    </StackPanel></ScrollViewer>
+   </DockPanel>
+  </Border>
+  <ScrollViewer x:Name="PageScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <Grid Margin="24,20,14,20">
+    <StackPanel x:Name="HomePage">
+     <Border Style="{StaticResource DashboardCard}" Background="#192F43" Padding="20" Margin="0,0,10,14">
+      <StackPanel>
+       <TextBlock Text="PIONEER 2  /  EPISODE I &amp; II" Foreground="#63D8F0" FontSize="11" FontWeight="SemiBold"/>
+       <TextBlock Text="{DynamicResource L010}" Style="{StaticResource PageTitle}" Margin="0,5,0,0"/>
+       <TextBlock Text="{DynamicResource Home.Intro}" Style="{StaticResource Muted}" FontSize="14" Margin="0,6,0,12"/>
+       <Button Content="{DynamicResource L004}" Click="Characters_Click" Style="{StaticResource PageAction}" HorizontalAlignment="Left" Background="#24536C"/>
+      </StackPanel>
+     </Border>
+     <UniformGrid Columns="3">
+      <Border Style="{StaticResource DashboardCard}"><StackPanel><TextBlock Text="{DynamicResource L012}" Style="{StaticResource Muted}"/><TextBlock x:Name="CharacterCount" Text="0" Style="{StaticResource Metric}"/><TextBlock Text="{DynamicResource Home.Saved}" Style="{StaticResource Muted}"/></StackPanel></Border>
+      <Border Style="{StaticResource DashboardCard}"><StackPanel><TextBlock Text="{DynamicResource Home.MaxLevel}" Style="{StaticResource Muted}"/><TextBlock x:Name="MaxLevelCount" Text="0" Style="{StaticResource Metric}"/><TextBlock Text="{DynamicResource Home.MaxLevelHint}" Style="{StaticResource Muted}"/></StackPanel></Border>
+      <Border Style="{StaticResource DashboardCard}"><StackPanel><TextBlock Text="{DynamicResource Home.Builds}" Style="{StaticResource Muted}"/><TextBlock x:Name="BuildCount" Text="0" Style="{StaticResource Metric}"/><TextBlock Text="{DynamicResource Home.BuildsHint}" Style="{StaticResource Muted}"/></StackPanel></Border>
+     </UniformGrid>
+     <TextBlock Text="{DynamicResource Home.Tools}" Style="{StaticResource SectionTitle}" Margin="0,7,0,10"/>
+     <UniformGrid Columns="2">
+      <Border Style="{StaticResource DashboardCard}"><StackPanel><TextBlock Text="{DynamicResource Optimizer.Navigation}" Style="{StaticResource SectionTitle}"/><TextBlock Text="{DynamicResource Home.OptimizerHint}" Style="{StaticResource Muted}" Margin="0,6,0,10"/><Button Content="{DynamicResource Home.OpenOptimizer}" Click="Optimizer_Click" Style="{StaticResource PageAction}" HorizontalAlignment="Left"/></StackPanel></Border>
+      <Border Style="{StaticResource DashboardCard}"><StackPanel><TextBlock Text="{DynamicResource L008}" Style="{StaticResource SectionTitle}"/><TextBlock Text="{DynamicResource Home.MagsHint}" Style="{StaticResource Muted}" Margin="0,6,0,10"/><Button Content="{DynamicResource Home.OpenMags}" Click="Mags_Click" Style="{StaticResource PageAction}" HorizontalAlignment="Left"/></StackPanel></Border>
+     </UniformGrid>
+     <Border Style="{StaticResource DashboardCard}" Margin="0,4,10,0"><StackPanel>
+      <TextBlock Text="{DynamicResource Home.Library}" Style="{StaticResource SectionTitle}"/>
+      <Grid Margin="0,8,0,4"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <StackPanel Orientation="Horizontal"><TextBlock x:Name="ItemCount" Text="--" Foreground="#63D8F0" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource L013}" Style="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel>
+       <StackPanel Grid.Column="1" Orientation="Horizontal"><TextBlock x:Name="EnemyCount" Text="--" Foreground="#63D8F0" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource L014}" Style="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel>
+      </Grid>
+      <TextBlock Text="{DynamicResource Home.LibraryHint}" Style="{StaticResource Muted}"/>
+     </StackPanel></Border>
+    </StackPanel>
+    <StackPanel x:Name="CharactersPage" Visibility="Collapsed">
+     <Grid Margin="0,0,10,12"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel><TextBlock Text="{DynamicResource L004}" Style="{StaticResource PageTitle}"/><TextBlock Text="{DynamicResource Roster.Intro}" Style="{StaticResource Muted}" Margin="0,5,8,0"/></StackPanel>
+      <Button Grid.Column="1" Content="{DynamicResource L020}" Click="CreateCharacter_Click" Style="{StaticResource PageAction}" Background="#24536C" VerticalAlignment="Center"/>
+     </Grid>
+     <Border Style="{StaticResource DashboardCard}" Padding="12"><StackPanel>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.7*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <StackPanel Margin="0,0,8,0"><TextBlock Text="{DynamicResource Roster.Search}" Style="{StaticResource Muted}" Margin="0,0,0,5"/><TextBox x:Name="CharacterSearch" Style="{StaticResource RosterSearchField}" Height="34" TextChanged="Filter_Changed"/></StackPanel>
+       <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="{DynamicResource L024}" Style="{StaticResource Muted}" Margin="0,0,0,5"/><ComboBox x:Name="ClassFilter" Height="34" SelectionChanged="Filter_Changed" SelectedIndex="0"><ComboBoxItem Content="{DynamicResource Roster.AllClasses}"/></ComboBox></StackPanel>
+       <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource Roster.Sort}" Style="{StaticResource Muted}" Margin="0,0,0,5"/><ComboBox x:Name="SortFilter" Height="34" SelectionChanged="Filter_Changed" SelectedIndex="0"><ComboBoxItem Content="{DynamicResource Roster.NameOrder}"/><ComboBoxItem Content="{DynamicResource Roster.LevelDesc}"/><ComboBoxItem Content="{DynamicResource Roster.LevelAsc}"/><ComboBoxItem Content="{DynamicResource Roster.Recent}"/></ComboBox></StackPanel>
+      </Grid>
+      <DockPanel Margin="0,8,0,0"><Button DockPanel.Dock="Right" Content="{DynamicResource Roster.Reset}" Click="ResetFilters_Click" Style="{StaticResource PageAction}" Height="28"/><TextBlock x:Name="RosterCount" Style="{StaticResource Muted}" VerticalAlignment="Center"/></DockPanel>
+     </StackPanel></Border>
+     <TextBlock x:Name="EmptyCharacterMessage" Text="{DynamicResource L015}" Style="{StaticResource Muted}" Margin="4,10,0,10"/>
+     <ItemsControl x:Name="CharacterList" Margin="0,0,10,0">
+      <ItemsControl.ItemTemplate><DataTemplate>
+       <Border Background="#142234" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="0.85*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+          <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" Foreground="#E1ECF7" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+          <WrapPanel Margin="0,5,0,0"><TextBlock Text="{Binding ClassName}" Foreground="#5DE0F5" Margin="0,0,9,0"/><StackPanel Orientation="Horizontal"><views:SectionIdIcon SectionId="{Binding SectionId}" Width="17" Height="17" Margin="0,0,4,0"/><TextBlock Text="{Binding SectionId}" Style="{StaticResource SectionIdText}"/></StackPanel></WrapPanel>
+          <TextBlock FontSize="11" Margin="0,4,0,0" Foreground="#9CB5CB"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{DynamicResource Roster.Offline}"/><Style.Triggers><DataTrigger Binding="{Binding IsOnline}" Value="True"><Setter Property="Text" Value="{DynamicResource Roster.Online}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+         </StackPanel>
+         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+          <StackPanel Orientation="Horizontal"><TextBlock Text="{DynamicResource L016}" Foreground="#9CB5CB" FontSize="11" VerticalAlignment="Center"/><TextBlock Text="{Binding Level}" FontSize="21" FontWeight="SemiBold" Foreground="#5DE0F5" Margin="8,0,0,0"/></StackPanel>
+          <ProgressBar Value="{Binding Level, Mode=OneWay}" Minimum="0" Maximum="200" Height="6" Foreground="#63D8F0" Background="#304456" Margin="0,4,0,5"/>
+          <TextBlock FontSize="11" TextWrapping="Wrap"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{DynamicResource Roster.HasBuild}"/><Setter Property="Foreground" Value="#65E0B1"/><Style.Triggers><DataTrigger Binding="{Binding TargetBuild}" Value="{x:Null}"><Setter Property="Text" Value="{DynamicResource Roster.NoBuild}"/><Setter Property="Foreground" Value="#9CB5CB"/></DataTrigger><DataTrigger Binding="{Binding TargetBuild}" Value=""><Setter Property="Text" Value="{DynamicResource Roster.NoBuild}"/><Setter Property="Foreground" Value="#9CB5CB"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+         </StackPanel>
+         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Content="{DynamicResource L017}" Style="{StaticResource PageAction}" Tag="{Binding}" Click="Details_Click" Margin="0,0,5,0" Padding="9,0"/>
+          <Button Content="{DynamicResource L018}" Style="{StaticResource PageAction}" Tag="{Binding}" Click="EditCharacter_Click" Margin="0,0,5,0" Padding="9,0"/>
+          <Button Content="{DynamicResource L019}" Style="{StaticResource PageAction}" Background="#48252D" Foreground="#FF9999" Tag="{Binding}" Click="DeleteCharacter_Click" Padding="9,0"/>
+         </StackPanel>
+        </Grid>
+       </Border>
+      </DataTemplate></ItemsControl.ItemTemplate>
+     </ItemsControl>
+    </StackPanel>
+   </Grid>
+  </ScrollViewer>
+ </Grid>
+</Window>
