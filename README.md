@@ -6,11 +6,11 @@
 
 # PioneerPlanner
 
-**Publication status:** the v0.2.0-alpha application source review snapshot is available. The v0.2.0-alpha Windows binary is not yet released; the existing download is v0.1.0-alpha. See [BUILD.md](BUILD.md) and [DATA-SOURCES.md](DATA-SOURCES.md).
+**Current release:** [v0.2.0-alpha](https://github.com/PioneerPlanner/PioneerPlanner/releases/tag/v0.2.0-alpha) — Windows x64 pre-release. The public application source snapshot is available separately. See [BUILD.md](BUILD.md) and [DATA-SOURCES.md](DATA-SOURCES.md).
 
 A free, unofficial Windows character planner for **Phantasy Star Online Episode I & II on GameCube**. Plan your characters, track materials, simulate MAG feeding and find builds suited to your goals. The application works offline and does not modify the game or its saves.
 
-[Existing downloads — GitHub Releases](https://github.com/PioneerPlanner/PioneerPlanner/releases) · [Report a bug](https://github.com/PioneerPlanner/PioneerPlanner/issues) · [Français](#français)
+[Download PioneerPlanner v0.2.0-alpha](https://github.com/PioneerPlanner/PioneerPlanner/releases/tag/v0.2.0-alpha) · [Report a bug](https://github.com/PioneerPlanner/PioneerPlanner/issues) · [Français](#français)
 
 ### Game version and data sources
 
@@ -47,7 +47,7 @@ Character saves and preferences are local. The application is designed for offli
 
 ## Installation
 
-Once the v0.2.0-alpha release is available, download the Windows x64 release ZIP, extract **the entire archive** into a folder, then run `PioneerPlanner.exe`. Keep the `Data` directory beside the executable. The portable self-contained release includes the required .NET runtime. No game installation or online account is required to use the planner.
+Download the [Windows x64 release ZIP](https://github.com/PioneerPlanner/PioneerPlanner/releases/tag/v0.2.0-alpha), extract **the entire archive** into a folder, then run `PioneerPlanner.exe`. Keep the `Data` directory beside the executable. The portable self-contained release includes the required .NET runtime. No game installation or online account is required to use the planner.
 
 Your character saves and language preference are stored locally under `%LOCALAPPDATA%\PioneerPlanner`. Back up that folder before upgrading; do not delete it if you want to keep your characters. Keep copies of any exported build or MAG files as well.
 
@@ -71,7 +71,7 @@ PioneerPlanner is an independent fan project, not affiliated with or endorsed by
 
 ## Français
 
-**État de publication :** le code applicatif de la v0.2.0-alpha est consultable. L'exécutable de cette version n'est pas encore publié ; le téléchargement disponible reste celui de la v0.1.0-alpha.
+**Version actuelle :** [v0.2.0-alpha](https://github.com/PioneerPlanner/PioneerPlanner/releases/tag/v0.2.0-alpha) — préversion Windows 64 bits. Le code applicatif est consultable séparément.
 
 PioneerPlanner est conçu et développé de manière indépendante avec l’assistance de ChatGPT (OpenAI), comme indiqué dans les [crédits](CREDITS.md).
 
@@ -93,7 +93,7 @@ PioneerPlanner est conçu principalement pour la version GameCube originale de P
 
 ### Installation et sauvegardes
 
-Lorsque la v0.2.0-alpha est publiée, [télécharger la version Windows 64 bits](https://github.com/PioneerPlanner/PioneerPlanner/releases), extraire intégralement le ZIP et lancer `PioneerPlanner.exe`. Laisser le dossier `Data` à côté de l'exécutable. La distribution autonome embarque le runtime .NET nécessaire.
+[Télécharger la v0.2.0-alpha pour Windows 64 bits](https://github.com/PioneerPlanner/PioneerPlanner/releases/tag/v0.2.0-alpha), extraire intégralement le ZIP et lancer `PioneerPlanner.exe`. Laisser le dossier `Data` à côté de l'exécutable. La distribution autonome embarque le runtime .NET nécessaire.
 
 Avant une mise à jour, sauvegarder `%LOCALAPPDATA%\PioneerPlanner` et ses fichiers de builds/MAGs exportés. Ne pas supprimer ce dossier pour conserver les personnages et préférences.
 
