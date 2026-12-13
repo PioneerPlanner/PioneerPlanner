@@ -15,7 +15,7 @@ using PioneerPlanner.Services;
 
 namespace PioneerPlanner.Views;
 
-internal sealed class CharacterOptimizerWindow : Window
+internal sealed class OptimizerView : UserControl
 {
     private sealed record RareChoice(int Id, string Name);
     private readonly CheckBox _requireRare = new();
@@ -24,6 +24,7 @@ internal sealed class CharacterOptimizerWindow : Window
     private sealed record UnitChoice(string? Id, string Label);
     private sealed record SectionChoice(string Name, Brush ColorBrush);
     private readonly Expander _startingState = new() { IsExpanded = true };
+    private readonly Expander _setupHelp = new() { IsExpanded = false };
     private readonly ScrollViewer _previewScroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
     private readonly SectionIdIcon _sectionIcon = new() { Width = 22, Height = 22, Margin = new Thickness(0,0,8,0), VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _buildDetails = new() { Visibility = Visibility.Collapsed };
@@ -83,11 +84,44 @@ internal sealed class CharacterOptimizerWindow : Window
     private bool _updating;
     private OptimizerRequest? _request;
 
-    internal CharacterOptimizerWindow(IEnumerable<Character> characters)
+    private readonly MainWindow shell;
+    private readonly ToolSession session;
+    private readonly TextBlock snapshotHint = Text("", 13, "#FFC43D");
+    private bool syncing;
+    internal void Stop() { _closed = true; _search?.Cancel(); }
+
+    private static SourceOption Option(OptimizerProfile profile) =>
+        new(Loc.F("L045", profile.Name, profile.ClassName, profile.SectionId, profile.Level), profile);
+
+    // Updating the roster must never run ApplySource on an active configuration.
+    // Keep an explicitly labelled snapshot if the backing character changed.
+    internal void SyncProfiles(IEnumerable<Character> characters)
     {
-        Title = Loc.T("Optimizer.Title");
-        Width = 1240; Height = 760; MinWidth = 800; MinHeight = 520;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        var selected = (_source.SelectedItem as SourceOption)?.Profile;
+        var options = new List<SourceOption> { new(Loc.T("Optimizer.Manual"), null) };
+        options.AddRange(characters.Select(OptimizerSetup.FromCharacter).Select(Option));
+        var match = selected == null ? options[0] :
+            options.FirstOrDefault(o => o.Profile != null && OptimizerComparison.SameProfile(selected, o.Profile));
+        var stale = match == null;
+        if (match == null)
+        {
+            match = new SourceOption(Loc.F("Nav.Snapshot", Option(selected!).Label), selected);
+            options.Add(match);
+        }
+        syncing = true;
+        try
+        {
+            _source.ItemsSource = options;
+            _source.SelectedItem = match;
+            snapshotHint.Visibility = stale ? Visibility.Visible : Visibility.Collapsed;
+        }
+        finally { syncing = false; }
+    }
+
+    internal OptimizerView(MainWindow shell, ToolSession session, IEnumerable<Character> characters)
+    {
+        this.shell = shell;
+        this.session = session;
         FontFamily = new FontFamily("Segoe UI"); FontSize = 14;
         Background = Paint("#0B1220"); Foreground = Paint("#EAF4FF");
         try
@@ -108,20 +142,17 @@ internal sealed class CharacterOptimizerWindow : Window
         catch { _catalog = new Dictionary<string, OptimizerUnit>(); }
         foreach (var unit in new[] { new UnitChoice(OptimizerMaterials.GodAbility, "God/Ability"), new UnitChoice(OptimizerMaterials.GodBattle, "God/Battle") })
             if (!_unitChoices.Any(x => x.Id == unit.Id)) _unitChoices.Add(unit);
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(18,12,18,10) };
         Content = root;
-        var header = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
-        header.Children.Add(Text(Loc.T("Optimizer.Title"), 24, "#EAF4FF", true));
+        var header = new StackPanel { Margin = new Thickness(0, 0, 0, 7) };
+        header.Children.Add(Text(Loc.T("Optimizer.Title"), 26, "#E1ECF7", true));
         header.Children.Add(Text(Loc.T("Optimizer.Subtitle"), 14, "#8CA4BC"));
         DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
         var footer = new DockPanel { Margin = new Thickness(0, 8, 0, 0), LastChildFill = true };
-        var close = new Button { Content = Loc.T("Optimizer.Close"), MinWidth = 100, Margin = new Thickness(16, 0, 0, 0), IsCancel = true };
-        DockPanel.SetDock(close, Dock.Right); footer.Children.Add(close);
         _optimize.Content = Loc.T("Optimizer.Run");
         _optimize.Click += async (_, _) => await OptimizeAsync();
         DockPanel.SetDock(_optimize, Dock.Right); footer.Children.Add(_optimize);
-        Closed += (_, _) => { _closed = true; _search?.Cancel(); };
-        _compare.Click += (_, _) => { new OptimizerComparisonWindow(_comparison, _catalog, _classes, _lastBuild != null ? (int)_viewLevel.Value : (int?)null) { Owner = this }.ShowDialog(); UpdateComparison(); };
+        _compare.Click += (_, _) => { new OptimizerComparisonWindow(_comparison, _catalog, _classes, _lastBuild != null ? (int)_viewLevel.Value : (int?)null) { Owner = shell }.ShowDialog(); UpdateComparison(); };
         DockPanel.SetDock(_compare, Dock.Right); footer.Children.Add(_compare);
         UpdateComparison();
         footer.Children.Add(_status); DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
@@ -136,6 +167,9 @@ internal sealed class CharacterOptimizerWindow : Window
         _previewScroll.Content = Card(preview); Grid.SetColumn(_previewScroll, 2); grid.Children.Add(_previewScroll);
         setup.Children.Add(Text(Loc.T("Optimizer.Setup"), 20, "#EAF4FF", true));
         AddField(setup, "Optimizer.Source", _source);
+        snapshotHint.Text = Loc.T("Nav.Stale");
+        setup.Children.Add(snapshotHint);
+        ContextHelp.Attach(_source, "Help.Optimizer.Source");
         var identityGrid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
         var classGroup = new StackPanel { Margin = new Thickness(0,0,8,0) };
         var sectionGroup = new StackPanel();
@@ -146,65 +180,90 @@ internal sealed class CharacterOptimizerWindow : Window
         var targetGroup = new StackPanel();
         AddField(currentGroup, "Optimizer.CurrentLevel", _current);
         targetGroup.Children.Add(_targetLabel);
-        _target.MinHeight = 32; _target.Margin = new Thickness(0,0,0,5); targetGroup.Children.Add(_target);
+        CompactField(_target); targetGroup.Children.Add(_target);
         _targetLabel.Text = Loc.T("Optimizer.ViewLevel");
         levelGrid.Children.Add(currentGroup); levelGrid.Children.Add(targetGroup); setup.Children.Add(levelGrid);
         _shortTerm.Content = Loc.T("Optimizer.ShortTerm"); _shortTerm.Foreground = Paint("#EAF4FF");
         setup.Children.Add(_shortTerm); setup.Children.Add(_horizonHint);
+        ContextHelp.Attach(_shortTerm, "Help.Optimizer.Horizon");
+        ContextHelp.Attach(_target, "Help.Optimizer.Horizon");
+        ContextHelp.Attach(_targetLabel, "Help.Optimizer.Horizon");
         _shortTerm.Checked += (_, _) => Refresh(); _shortTerm.Unchecked += (_, _) => Refresh();
-        setup.Children.Add(Text(Loc.T("Optimizer.ReadOnly"), 12, "#8CA4BC"));
         AddField(setup, "Optimizer.Mode", _mode);
         _mode.ItemsSource = Enum.GetValues<OptimizerMode>().Select(m => new ModeOption(m, Loc.T("Optimizer.Mode." + m))).ToArray();
         _mode.DisplayMemberPath = nameof(ModeOption.Label);
-        setup.Children.Add(Text(Loc.T("Optimizer.SlotHint"), 12, "#8CA4BC"));
+        ContextHelp.Attach(_mode, "Help.Optimizer.Mode");
+        setup.Children.Add(Text(Loc.T("Optimizer.ProfileResetHint"), 12, "#8CA4BC"));
         var slotGrid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
         for (int i = 0; i < 4; i++)
         {
-            var stack = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
+            var stack = new StackPanel { Margin = new Thickness(0, 0, i % 2 == 0 ? 8 : 0, 0) };
             stack.Children.Add(Text(Loc.T("L083") + (i + 1), 12));
             _slots[i].ItemsSource = _unitChoices;
             _slots[i].DisplayMemberPath = nameof(UnitChoice.Label);
-            _slots[i].MinHeight = 32;
+            CompactField(_slots[i]);
+            ContextHelp.Attach(_slots[i], "Help.Optimizer.Slot");
             stack.Children.Add(_slots[i]); slotGrid.Children.Add(stack);
             _slots[i].SelectionChanged += (_, _) => Refresh();
         }
         setup.Children.Add(slotGrid);
         setup.Children.Add(_slotSummary);
         _keepMag.Content = Loc.T("Optimizer.KeepMag"); _keepMag.Foreground = Paint("#EAF4FF");
-        _keepMag.Margin = new Thickness(0, 6, 0, 0); setup.Children.Add(_keepMag);
-        var rareRow = new Grid { Margin = new Thickness(0,5,0,0) };
+        _keepMag.Margin = new Thickness(0, 4, 0, 0); setup.Children.Add(_keepMag);
+        ContextHelp.Attach(_keepMag, "Help.Optimizer.KeepMag");
+        var rareRow = new Grid { Margin = new Thickness(0,3,0,0) };
         rareRow.ColumnDefinitions.Add(new ColumnDefinition()); rareRow.ColumnDefinitions.Add(new ColumnDefinition());
         _requireRare.Content = Loc.T("Optimizer.RequireRare"); _requireRare.Foreground = Paint("#EAF4FF");
         _requireRare.VerticalAlignment = VerticalAlignment.Center;
+        CompactField(_rareForm);
         _rareForm.ItemsSource = new[] { "Deva", "Rati", "Savitri", "Rukmin", "Pushan", "Diwari", "Sato", "Bhima", "Nidra" }
             .Select((name, i) => new RareChoice(GameConstants.FirstRareForm + i, name)).OrderBy(x => x.Name).ToArray();
         _rareForm.DisplayMemberPath = nameof(RareChoice.Name);
         _rareForm.SelectedItem = ((IEnumerable<RareChoice>)_rareForm.ItemsSource).First(x => x.Name == "Sato");
         rareRow.Children.Add(_requireRare); Grid.SetColumn(_rareForm, 1); rareRow.Children.Add(_rareForm); setup.Children.Add(rareRow);
+        ContextHelp.Attach(_requireRare, "Help.Optimizer.Rare");
+        ContextHelp.Attach(_rareForm, "Help.Optimizer.Rare");
         setup.Children.Add(_magPlan);
-        setup.Children.Add(Text(Loc.T("Optimizer.Priorities"), 13, "#8CA4BC"));
+        var prioritiesLabel = Text(Loc.T("Optimizer.Priorities"), 13, "#8CA4BC");
+        ContextHelp.Attach(prioritiesLabel, "Help.Optimizer.Priority");
+        setup.Children.Add(prioritiesLabel);
         var prioritiesPanel = new WrapPanel();
         foreach (var check in _priorities)
         {
+            ContextHelp.Attach(check, "Help.Optimizer.Priority");
             prioritiesPanel.Children.Add(check);
             check.Checked += (_, _) => Refresh(); check.Unchecked += (_, _) => Refresh();
         }
         setup.Children.Add(prioritiesPanel);
-        var openBuild = new Button { Content = Loc.T("BuildFiles.Open"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0,6,0,0) };
+        var setupActions = new WrapPanel { Margin = new Thickness(0,4,0,0) };
+        var openBuild = new Button { Content = Loc.T("BuildFiles.Open"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0,0,6,4), Padding = new Thickness(12,6,12,6) };
         openBuild.Click += (_, _) =>
         {
             if (_search != null) return;
-            var entry = OptimizerBuildDialogs.Open(this,_classes,_catalog);
+            var entry = OptimizerBuildDialogs.Open(shell,_classes,_catalog);
             if (entry == null) return;
             var outcome = _comparison.Add(entry);
             _status.Text = Loc.T("Compare." + outcome); UpdateComparison();
             if (outcome == ComparisonAdd.Added || outcome == ComparisonAdd.Duplicate)
             {
-                new OptimizerComparisonWindow(_comparison,_catalog,_classes) { Owner=this }.ShowDialog(); UpdateComparison();
+                new OptimizerComparisonWindow(_comparison,_catalog,_classes) { Owner=shell }.ShowDialog(); UpdateComparison();
             }
-            else MessageBox.Show(this,Loc.T("Compare." + outcome));
+            else MessageBox.Show(shell,Loc.T("Compare." + outcome));
         };
-        setup.Children.Add(openBuild);
+        setupActions.Children.Add(openBuild);
+        var diagnostics = new Button { Content = Loc.T("Diagnostics.Title"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0,0,6,4), Padding = new Thickness(12,6,12,6) };
+        diagnostics.Click += (_,_) => DiagnosticsWindow.Open(shell, "optimizer");
+        setupActions.Children.Add(diagnostics);
+        setup.Children.Add(setupActions);
+        // Explanations stay available without taking up form space by default.
+        _setupHelp.Header = Loc.T("Optimizer.SetupHelp");
+        _setupHelp.Foreground = Paint("#9CB5CB");
+        _setupHelp.Margin = new Thickness(0,4,0,0);
+        var help = new StackPanel { Margin = new Thickness(8,3,0,0) };
+        help.Children.Add(Text(Loc.T("Optimizer.ReadOnly"), 12, "#8CA4BC"));
+        help.Children.Add(Text(Loc.T("Optimizer.SlotHint"), 12, "#8CA4BC"));
+        _setupHelp.Content = help;
+        setup.Children.Add(_setupHelp);
         _keepMag.Checked += (_, _) => { _requireRare.IsChecked = false; _requireRare.IsEnabled = false; Refresh(); };
         _keepMag.Unchecked += (_, _) => { _requireRare.IsEnabled = true; Refresh(); };
         _requireRare.Checked += (_, _) => { _rareForm.IsEnabled = true; Refresh(); };
@@ -219,6 +278,7 @@ internal sealed class CharacterOptimizerWindow : Window
         _result.FontWeight = FontWeights.SemiBold;
         preview.Children.Add(_result);
         _addComparison.Content = Loc.T("Compare.Add");
+        ContextHelp.Attach(_addComparison, "Help.Optimizer.Compare");
         _addComparison.Click += (_, _) =>
         {
             if (_search != null || _lastBuild is null) return;
@@ -231,12 +291,12 @@ internal sealed class CharacterOptimizerWindow : Window
         foreach (bool report in new[] { false, true })
         {
             var button = new Button { Content = Loc.T(report ? "BuildFiles.Export" : "BuildFiles.Save"), Margin = new Thickness(5,4,0,5) };
-            button.Click += (_, _) => { if (_search == null && _lastBuild is ComparedBuild entry) OptimizerBuildDialogs.Save(this,entry,report,_classes,_catalog); };
+            button.Click += (_, _) => { if (_search == null && _lastBuild is ComparedBuild entry) OptimizerBuildDialogs.Save(shell,entry,report,_classes,_catalog); };
             buildActions.Children.Add(button);
         }
         _attachBuild.Content = Loc.T("TargetBuild.Attach");
         _attachBuild.ToolTip = Loc.T("TargetBuild.AttachHint");
-        _attachBuild.Click += (_, _) => { if (_search == null && _lastBuild is ComparedBuild entry) OptimizerBuildDialogs.Attach(this, entry); };
+        _attachBuild.Click += (_, _) => { if (_search == null && _lastBuild is ComparedBuild entry) OptimizerBuildDialogs.Attach(shell, entry); };
         buildActions.Children.Add(_attachBuild);
         _buildDetails.Children.Add(buildActions);
         AddPreview(_buildDetails, "Optimizer.AdditionalTitle", _plannedMaterials);
@@ -246,16 +306,19 @@ internal sealed class CharacterOptimizerWindow : Window
         _planMag.Click += (_, _) => OpenMagRoute();
         _routeTransfers.Content = Loc.T("Mag.AllowTransfers");
         _routeTransfers.Foreground = Paint("#EAF4FF");
+        ContextHelp.Attach(_routeTransfers, "Mag.TemporarilyTransferTheMagToAnotherCharacter");
         _buildDetails.Children.Add(_routeTransfers);
         _buildDetails.Children.Add(_planMag);
         AddPreview(_buildDetails, "Optimizer.BuildUnits", _plannedUnits);
         preview.Children.Add(_buildDetails);
         preview.Children.Add(Text(Loc.T("Optimizer.BudgetTitle"), 15, "#EAF4FF", true));
         preview.Children.Add(_budget);
+        ContextHelp.Attach(_budget, "Help.Optimizer.Budget");
         _reserveHint.Visibility = Visibility.Collapsed;
         preview.Children.Add(_reserveHint);
         _viewLevelPanel.Children.Add(_viewLevelLabel);
         _viewLevelPanel.Children.Add(_viewLevel);
+        ContextHelp.Attach(_viewLevel, "Help.Optimizer.Projection");
         _viewLevelPanel.Children.Add(Text(Loc.T("Optimizer.ViewHint"), 11, "#8CA4BC"));
         _viewLevelPanel.Children.Add(_futureWarning);
         preview.Children.Add(_viewLevelPanel);
@@ -302,12 +365,19 @@ internal sealed class CharacterOptimizerWindow : Window
         rowFactory.AppendChild(textFactory);
         sectionTemplate.VisualTree = rowFactory;
         _section.ItemTemplate = sectionTemplate;
-        var options = new List<SourceOption> { new(Loc.T("Optimizer.Manual"), null) };
-        options.AddRange(characters.Select(OptimizerSetup.FromCharacter).Select(profile =>
-            new SourceOption(Loc.F("L045", profile.Name, profile.ClassName, profile.SectionId, profile.Level), profile)));
-        _source.DisplayMemberPath = nameof(SourceOption.Label); _source.ItemsSource = options;
+        _source.DisplayMemberPath = nameof(SourceOption.Label);
+        SyncProfiles(characters);
         NumericInput.Attach(_current); NumericInput.Attach(_target);
-        _source.SelectionChanged += (_, _) => ApplySource();
+        _source.SelectionChanged += (_, _) =>
+        {
+            if (syncing) return;
+            if (snapshotHint.Visibility == Visibility.Visible)
+            {
+                // A deliberate selection retires the old snapshot.
+                SyncProfiles(shell.Roster);
+            }
+            ApplySource();
+        };
         _class.SelectionChanged += (_, _) => Refresh();
         _section.SelectionChanged += (_, _) => Refresh();
         _current.TextChanged += (_, _) => Refresh();
@@ -323,7 +393,7 @@ internal sealed class CharacterOptimizerWindow : Window
             }
             Refresh();
         };
-        _source.SelectedIndex = 0;
+        ApplySource();
     }
 
     private void ApplySource()
@@ -442,13 +512,15 @@ internal sealed class CharacterOptimizerWindow : Window
         if (_search != null) { _search.Cancel(); return; }
         if (_constraints is not OptimizerConstraints constraints) return;
         var selected = _priorities.Where(x => x.IsChecked == true).Select(x => (string)x.Content).ToArray();
-        var cts = new CancellationTokenSource(); _search = cts;
-        if (_setupPanel != null) _setupPanel.IsEnabled = false;
-        _optimize.Content = Loc.T("Optimizer.CancelSearch");
-        _planMag.IsEnabled = false; _addComparison.IsEnabled = false; _attachBuild.IsEnabled = false; _compare.IsEnabled = false;
-        _status.Text = Loc.T("Optimizer.Searching");
+        var cts = session.Begin(Calculation.Optimizer);
+        if (cts == null) { _status.Text = Loc.T("Nav.Busy"); return; }
+        _search = cts;
         try
         {
+            if (_setupPanel != null) _setupPanel.IsEnabled = false;
+            _optimize.Content = Loc.T("Optimizer.CancelSearch");
+            _planMag.IsEnabled = false; _addComparison.IsEnabled = false; _attachBuild.IsEnabled = false; _compare.IsEnabled = false;
+            _status.Text = Loc.T("Optimizer.Searching");
             var build = await Task.Run(() => OptimizerSearch.Solve(constraints, _classes, _catalog, selected, cts.Token), cts.Token);
             if (_closed) return;
             cts.Token.ThrowIfCancellationRequested();
@@ -502,12 +574,13 @@ internal sealed class CharacterOptimizerWindow : Window
             _lastBuild = captured; _addComparison.Visibility = Visibility.Visible;
             RenderViewedBuild();
             _status.Text = Loc.T("Optimizer.SearchDone");
+            LocalDiagnostics.Record(() => LocalDiagnostics.Optimizer(constraints, selected, "success", build));
         }
-        catch (OperationCanceledException) { if (!_closed) _status.Text = Loc.T("Optimizer.SearchCancelled"); }
-        catch (Exception ex) { if (!_closed) { _status.Text = Loc.T("L100") + ex.Message; _status.Foreground = Paint("#FF9999"); } }
+        catch (OperationCanceledException) { LocalDiagnostics.Record(() => LocalDiagnostics.Optimizer(constraints, selected, "cancelled")); if (!_closed) _status.Text = Loc.T("Optimizer.SearchCancelled"); }
+        catch (Exception ex) { LocalDiagnostics.Record(() => LocalDiagnostics.Optimizer(constraints, selected, "error", ex: ex)); if (!_closed) { _status.Text = Loc.T("L100") + ex.Message; _status.Foreground = Paint("#FF9999"); } }
         finally
         {
-            _search = null; cts.Dispose();
+            _search = null; session.Finish(cts);
             if (!_closed)
             {
                 if (_setupPanel != null) _setupPanel.IsEnabled = true;
@@ -550,9 +623,7 @@ internal sealed class CharacterOptimizerWindow : Window
         try
         {
             var mag = target.Mag;
-            var manager = new MagEncyclopediaWindow { Owner = this };
-            manager.PrepareOptimizerRoute(target.ClassName, target.SectionId, new[] { mag.Def, mag.Pow, mag.Dex, mag.Mind }, target.Form, _routeTransfers.IsChecked == true);
-            manager.ShowDialog();
+            shell.OpenRoute(shell,target.ClassName, target.SectionId, new[] { mag.Def, mag.Pow, mag.Dex, mag.Mind }, target.Form, _routeTransfers.IsChecked == true);
         }
         catch (Exception ex) { _status.Text = Loc.T("L100") + ex.Message; _status.Foreground = Paint("#FF9999"); }
     }
@@ -587,7 +658,7 @@ internal sealed class CharacterOptimizerWindow : Window
             for (int i=0; i<cells.Length; i++)
             {
                 var t = Text(cells[i], 12, header ? "#9CB5CB" : i == 5 || i == 7 ? color : i == 6 ? (cells[6].EndsWith("*", StringComparison.Ordinal) ? "#9CB5CB" : "#F3D54E") : "#EAF4FF", header || i == 0 || i == 5);
-                t.Margin = new Thickness(4, 3, 2, 3);
+                t.Margin = new Thickness(4, 2, 2, 2);
                 Grid.SetRow(t, r); Grid.SetColumn(t, i); _projection.Children.Add(t);
             }
         }
@@ -611,7 +682,7 @@ internal sealed class CharacterOptimizerWindow : Window
     private static TextBlock Text(string text, double size = 14, string color = "#EAF4FF", bool bold = false) => new()
     {
         Text = text, FontSize = size, Foreground = Paint(color), TextWrapping = TextWrapping.Wrap,
-        FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 2, 0, 3)
+        FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 1, 0, 2)
     };
     private static Border Card(UIElement content) => new()
     {
@@ -621,8 +692,13 @@ internal sealed class CharacterOptimizerWindow : Window
     private static void AddField(StackPanel panel, string key, Control field)
     {
         panel.Children.Add(Text(Loc.T(key), 13, "#8CA4BC"));
-        field.MinHeight = 32; field.Margin = new Thickness(0, 0, 0, 5);
+        CompactField(field);
         panel.Children.Add(field);
+    }
+    private static void CompactField(Control field)
+    {
+        field.MinHeight = 30; field.Margin = new Thickness(0, 0, 0, 2);
+        if (field is TextBox input) input.Padding = new Thickness(9,3,9,3);
     }
     private static void AddPreview(StackPanel panel, string key, TextBlock value)
     {

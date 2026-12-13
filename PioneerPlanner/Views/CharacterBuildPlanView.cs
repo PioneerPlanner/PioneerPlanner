@@ -23,18 +23,20 @@ internal static class CharacterBuildPlanView
         host.Children.Add(new Border { Background=Paint("#192A3C"), CornerRadius=new CornerRadius(8), Padding=new Thickness(9), Margin=new Thickness(0,0,6,6), Child=body });
         return body;
     }
-    internal static void Render(Window owner, Character character, StackPanel panel, StackPanel actions)
+    internal static void Render(MainWindow owner, Character character, StackPanel panel, StackPanel actions)
     {
         panel.Children.Clear(); actions.Children.Clear();
         if (string.IsNullOrEmpty(character.TargetBuild)) { panel.Children.Add(Text(Loc.T("TargetBuild.Empty"))); return; }
         var remove = new Button { Content=Loc.T("TargetBuild.Remove") };
         remove.Click += (_,_) => {
+            var expectedGoal = character.TargetBuild;
             if (MessageBox.Show(owner,Loc.T("TargetBuild.RemoveConfirm"),Loc.T("TargetBuild.Title"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
             try {
-                var service = new CharacterService(); var all = service.LoadCharacters();
+                var service = owner.Characters; var all = service.LoadCharacters();
                 var stored = all.Single(c=>c.Id==character.Id);
+                if (stored.TargetBuild != expectedGoal) throw new InvalidOperationException(Loc.T("Save.Conflict"));
                 stored.TargetBuild=null; service.SaveCharacters(all); character.TargetBuild=null;
-                Render(owner,character,panel,actions);
+                Render(owner,character,panel,actions); owner.RefreshCharacters();
             } catch(Exception ex) { MessageBox.Show(owner,Loc.T("L100")+ex.Message); }
         };
         actions.Children.Add(remove);
@@ -52,7 +54,10 @@ internal static class CharacterBuildPlanView
             int[] actual=MaterialInference.Read(character), target=CharacterBuildPlan.TargetMaterials(entry);
             if (CharacterBuildPlan.NeedsReview(character,entry))
                 panel.Children.Add(Text(Loc.T("TargetBuild.Changed"),"#FF9999",13,true));
-            var split = new Grid(); split.ColumnDefinitions.Add(new ColumnDefinition()); split.ColumnDefinitions.Add(new ColumnDefinition()); panel.Children.Add(split);
+            var split = new Grid();
+            split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+            split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            panel.Children.Add(split);
             var left=new StackPanel(); var right=new StackPanel(); Grid.SetColumn(right,1); split.Children.Add(left); split.Children.Add(right);
             var material=Card(left,Loc.T("L062"));
             var table=new Grid(); foreach(double width in new[]{1.5,1.0,1.0,1.2}) table.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(width,GridUnitType.Star)});
@@ -137,7 +142,7 @@ internal static class CharacterBuildPlanView
                 var transfers=new CheckBox{Content=Loc.T("Mag.AllowTransfers"),IsChecked=true,Foreground=Paint("#EAF4FF"),Margin=new Thickness(0,3,0,3)};
                 if(b.RequiredMagForm.HasValue)mag.Children.Add(transfers);
                 var route=new Button{Content=Loc.T("Optimizer.PlanMag"),Margin=new Thickness(0,4,0,0)};
-                route.Click+=(_,_)=>{try {var window=new MagEncyclopediaWindow{Owner=owner};window.PrepareOptimizerRoute(character.ClassName,character.SectionId,new[]{b.Mag.Def,b.Mag.Pow,b.Mag.Dex,b.Mag.Mind},b.RequiredMagForm,transfers.IsChecked==true);window.ShowDialog();}catch(Exception ex){MessageBox.Show(owner,Loc.T("L100")+ex.Message);}};
+                route.Click+=(_,_)=>{try {owner.OpenRoute(owner,character.ClassName,character.SectionId,new[]{b.Mag.Def,b.Mag.Pow,b.Mag.Dex,b.Mag.Mind},b.RequiredMagForm,transfers.IsChecked==true);}catch(Exception ex){MessageBox.Show(owner,Loc.T("L100")+ex.Message);}};
                 mag.Children.Add(route);
             }
         }

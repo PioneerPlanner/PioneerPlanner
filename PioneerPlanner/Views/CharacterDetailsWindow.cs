@@ -12,34 +12,72 @@ using PioneerPlanner.Models;
 
 namespace PioneerPlanner.Views
 {
-    public class CharacterDetailsWindow : Window
+    internal sealed class CharacterSheetView : UserControl
     {
-        public CharacterDetailsWindow(Character character)
+        private readonly MainWindow shell;
+        private readonly Character character;
+        private readonly Action redraw;
+        private readonly TabControl tabs;
+        private TextBox[] materialFields = [], magFields = [];
+        private ComboBox[] unitBoxes = [];
+        internal string CharacterName => character.Name;
+
+        // Carry even incomplete edits across translation. Unit labels and their
+        // sort order may change, so restore by canonical value.
+        internal CharacterSheetView Translated()
         {
-            Title = Loc.T("L060") + character.Name;
-            Width = 1080; Height = 760; MinWidth = 690; MinHeight = 480; FontFamily = new FontFamily("Segoe UI"); FontSize = 14;
-            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            var next = new CharacterSheetView(shell, character);
+            for (int i=0; i<materialFields.Length; i++) next.materialFields[i].Text = materialFields[i].Text;
+            for (int i=0; i<magFields.Length; i++) next.magFields[i].Text = magFields[i].Text;
+            for (int i=0; i<unitBoxes.Length; i++) next.unitBoxes[i].SelectedValue = unitBoxes[i].SelectedValue;
+            next.tabs.SelectedIndex = tabs.SelectedIndex;
+            return next;
+        }
+
+        private Func<bool> gearChanged = () => false, materialsChanged = () => false;
+        internal bool HasDraft => gearChanged() || materialsChanged();
+
+        internal void SyncGoal(string? goal)
+        {
+            if (character.TargetBuild == goal) return;
+            character.TargetBuild = goal;
+            redraw();
+        }
+
+        internal CharacterSheetView(MainWindow shell, Character character)
+        {
+            this.shell = shell;
+            this.character = character;
+            FontFamily = new FontFamily("Segoe UI"); FontSize = 14;
             Background = new SolidColorBrush(Color.FromRgb(11,18,32));
             Foreground = Brushes.White;
             var root = new DockPanel { Margin = new Thickness(20) };
             Content = root;
-            var header = new StackPanel { Margin = new Thickness(0,0,0,16) };
+            var header = new StackPanel { Margin = new Thickness(0,0,0,12) };
             header.Children.Add(new TextBlock { Text = character.Name, FontSize = 27, FontWeight = FontWeights.SemiBold, Foreground = Paint(99,216,240) });
             header.Children.Add(Identity(character));
-            DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
-            var tabs = new TabControl { Background = Paint(20,34,52), BorderBrush = Paint(43,65,86), Padding = new Thickness(0) };
+            var heading = new DockPanel();
+            var back = new Button { Content = Loc.T("Nav.Back"), VerticalAlignment = VerticalAlignment.Top };
+            back.Click += (_, _) => shell.ShowRoster();
+            DockPanel.SetDock(back, Dock.Right);
+            heading.Children.Add(back);
+            heading.Children.Add(header);
+            DockPanel.SetDock(heading, Dock.Top); root.Children.Add(heading);
+            tabs = new TabControl { Background = Paint(20,34,52), BorderBrush = Paint(43,65,86), Padding = new Thickness(0),
+                HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
+            IntegratedTabs.Apply(tabs);
             root.Children.Add(tabs);
             var general = new StackPanel { Margin = new Thickness(16) };
             var materials = new StackPanel { Margin = new Thickness(12) };
             var gear = new StackPanel { Margin = new Thickness(12) };
             var goal = new StackPanel { Margin = new Thickness(12) };
             var goalActions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            var goalTab = new TabItem { Header = Loc.T("TargetBuild.Title"), Content = TabBody(goal, goalActions) };
+            var goalTab = SheetTab(Loc.T("TargetBuild.Title"), goal, goalActions);
             var materialActions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             var gearActions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            tabs.Items.Add(new TabItem { Header = Loc.T("L061"), Content = TabBody(general) });
-            tabs.Items.Add(new TabItem { Header = Loc.T("L062"), Content = TabBody(materials, materialActions) });
-            tabs.Items.Add(new TabItem { Header = Loc.T("L063"), Content = TabBody(gear, gearActions) });
+            tabs.Items.Add(SheetTab(Loc.T("L061"), general));
+            tabs.Items.Add(SheetTab(Loc.T("L062"), materials, materialActions));
+            tabs.Items.Add(SheetTab(Loc.T("L063"), gear, gearActions));
             tabs.Items.Add(goalTab);
             var units = new List<UnitOption> { new UnitOption("", Loc.T("L064"),  -1, 0) };
             try {
@@ -54,11 +92,14 @@ namespace PioneerPlanner.Views
                     var a = v.GetProperty("parameters");
                     units.Add(new UnitOption(item.Name, name, a.GetProperty("Stat").GetInt32(), a.GetProperty("StatAmount").GetInt32()));
                 }
-            } catch (Exception ex) { MessageBox.Show(this, Loc.T("L065") + ex.Message); }
+            } catch (Exception ex) { MessageBox.Show(shell, Loc.T("L065") + ex.Message); }
+            // Match the optimizer's alphabetical order, preserving the free slot first.
+            // Order by the displayed (localized) name, never by the persisted code.
+            units = units.Take(1).Concat(units.Skip(1).OrderBy(u => u.Name, StringComparer.CurrentCultureIgnoreCase)).ToList();
             void Refresh()
             {
                 general.Children.Clear();
-                CharacterBuildPlanView.Render(this, character, goal, goalActions);
+                CharacterBuildPlanView.Render(shell, character, goal, goalActions);
                 void Add(string text, int size = 14) => general.Children.Add(new TextBlock { Text = text, FontSize = size, Foreground = Brushes.White, Margin = new Thickness(0,5,0,5), TextWrapping = TextWrapping.Wrap });
                 using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "characters.json")));
                 var cls = doc.RootElement.GetProperty("classes").EnumerateArray().FirstOrDefault(c => c.GetProperty("class").GetString() == character.ClassName);
@@ -170,8 +211,10 @@ namespace PioneerPlanner.Views
                 foreach (var note in new[] { "L074", "Character.DashboardScope", "L076", "Character.MaxHpTpInfo" })
                     general.Children.Add(new TextBlock { Text = Loc.T(note), FontSize = 11, Foreground = Paint(160,182,204), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,2,0,2) });
             }
-            BuildMaterials(materials, materialActions, character, Refresh);
-            BuildGear(gear, gearActions, character, units, Refresh);
+            redraw = Refresh;
+            void Saved() { Refresh(); shell.RefreshCharacters(); }
+            BuildMaterials(materials, materialActions, character, Saved);
+            BuildGear(gear, gearActions, character, units, Saved);
             Refresh();
         }
         private static TextBlock Identity(Character character)
@@ -186,15 +229,25 @@ namespace PioneerPlanner.Views
             identity.Inlines.Add("  ·  " + Loc.F("Character.LevelLabel", character.Level));
             return identity;
         }
+        // WPF's TabControl copies the selected TabItem's content alignments onto
+        // PART_SelectedContentHost. Set both explicitly, not just the template.
+        private static TabItem SheetTab(string title, StackPanel body, StackPanel? actions = null) => new()
+        {
+            Header = title, Content = TabBody(body, actions),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch
+        };
+
         private static DockPanel TabBody(StackPanel body, StackPanel? actions = null)
         {
-            var dock = new DockPanel();
+            var dock = new DockPanel { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
+            body.HorizontalAlignment = HorizontalAlignment.Stretch;
             if (actions != null)
             {
                 var footer = new Border { Background = Paint(17,30,46), BorderBrush = Paint(43,65,86), BorderThickness = new Thickness(0,1,0,0), Padding = new Thickness(10,8,10,8), Child = actions };
                 DockPanel.SetDock(footer, Dock.Bottom); dock.Children.Add(footer);
             }
-            dock.Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
+            dock.Children.Add(new ScrollViewer { Content = body, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
             return dock;
         }
         private static SolidColorBrush Paint(byte r, byte g, byte b) => new SolidColorBrush(Color.FromRgb(r,g,b));
@@ -224,7 +277,7 @@ namespace PioneerPlanner.Views
             var magGrid=new System.Windows.Controls.Primitives.UniformGrid { Columns=2 };
             for(int i=0;i<4;i++) {
                 var content=new StackPanel(); content.Children.Add(Text(names[i],16));
-                fields[i]=new TextBox { Text=initial[i].ToString(), MinHeight=30, Margin=new Thickness(0,3,0,3) }; StyleField(fields[i]); fields[i].Padding=new Thickness(8,3,8,3); content.Children.Add(fields[i]);
+                fields[i]=new TextBox { Text=initial[i].ToString(), MinHeight=30, MaxWidth=240, Margin=new Thickness(0,3,0,3) }; StyleField(fields[i]); fields[i].Padding=new Thickness(8,3,8,3); content.Children.Add(fields[i]);
                 hints[i]=Text("",12,Brushes.Cyan); content.Children.Add(hints[i]);
                 var card=Card(content); card.Margin=new Thickness(0,0,8,8); magGrid.Children.Add(card);
             }
@@ -242,7 +295,7 @@ namespace PioneerPlanner.Views
             }
             for(int i=0;i<4;i++) {
                 int slot=i; var content=new StackPanel(); content.Children.Add(Text(Loc.T("L083")+(i+1),15));
-                boxes[i]=new ComboBox { ItemsSource=units, DisplayMemberPath="Name", SelectedValuePath="Id", IsTextSearchEnabled=true, Margin=new Thickness(0,3,0,3), MinHeight=32, MaxDropDownHeight = 360 };
+                boxes[i]=new ComboBox { ItemsSource=units, DisplayMemberPath="Name", SelectedValuePath="Id", IsTextSearchEnabled=true, Margin=new Thickness(0,3,0,3), MinHeight=32, MaxWidth=320, MaxDropDownHeight = 360 };
                 StyleCombo(boxes[i]);
                 boxes[i].SelectedValue=character.UnitIds != null && i<character.UnitIds.Length ? character.UnitIds[i] ?? "" : ""; if(boxes[i].SelectedIndex<0) boxes[i].SelectedIndex=0;
                 content.Children.Add(boxes[i]); unitHints[i]=Text(UnitBonus(boxes[i].SelectedItem as UnitOption),12,Brushes.Cyan); content.Children.Add(unitHints[i]);
@@ -262,12 +315,17 @@ namespace PioneerPlanner.Views
                 for(int i=0;i<4;i++) { int max=Math.Max(0,200-sum+v[i]); bool fieldOk=parsed[i] && v[i]<=max; fields[i].BorderBrush=fieldOk?Paint(61,88,112):Brushes.Salmon; hints[i].Foreground=fieldOk?Brushes.Cyan:Brushes.Salmon; hints[i].Text=Loc.F("L053", (android && i==3?0:v[i]*factors[i]), targets[i], max); }
                 return ok;
             }
+            magFields = fields; unitBoxes = boxes;
+            string[] ReadGear() => fields.Select(f => f.Text).Concat(boxes.Select(b => b.SelectedValue as string ?? "")).ToArray();
+            var savedGear = ReadGear();
+            gearChanged = () => !savedGear.SequenceEqual(ReadGear());
             foreach(var f in fields) f.TextChanged+=(_,_)=>save.IsEnabled=Validate(); save.IsEnabled=Validate();
-            save.Click+=(_,_)=>{ if(!Validate()) return; try { var service=new CharacterService(); var stored=service.LoadCharacters().Find(x=>x.Id==character.Id) ?? throw new InvalidOperationException(Loc.T("L087"));
+            save.Click+=(_,_)=>{ if(!Validate()) return; try { var service=shell.Characters; var stored=service.LoadCharacters().Find(x=>x.Id==character.Id) ?? throw new InvalidOperationException(Loc.T("L087"));
+                CharacterService.RequireSheetFields(character, stored, gear: true);
                 var ids=boxes.Select(x=>x.SelectedValue as string ?? "").ToArray();
                 stored.MagDef=v[0]; stored.MagPow=v[1]; stored.MagDex=v[2]; stored.MagMind=v[3]; stored.UnitIds=ids; service.UpdateCharacter(stored);
-                character.MagDef=v[0]; character.MagPow=v[1]; character.MagDex=v[2]; character.MagMind=v[3]; character.UnitIds=ids; refresh(); MessageBox.Show(this,Loc.T("L088"));
-            } catch(Exception ex) { MessageBox.Show(this,ex.Message); } };
+                character.MagDef=v[0]; character.MagPow=v[1]; character.MagDex=v[2]; character.MagMind=v[3]; character.UnitIds=ids; savedGear=ReadGear(); refresh(); MessageBox.Show(shell,Loc.T("L088"));
+            } catch(Exception ex) { MessageBox.Show(shell,ex.Message); } };
         }
         private void BuildMaterials(StackPanel panel, StackPanel actions, Character character, Action refresh)
         {
@@ -283,6 +341,12 @@ namespace PioneerPlanner.Views
             var progress = new ProgressBar { Minimum=0, Maximum=limit, Height=9, Foreground=Brushes.Cyan, Background=Paint(48,65,84) }; summaryPanel.Children.Add(progress); panel.Children.Add(summaryCard);
             var materialGrid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
             panel.Children.Add(materialGrid);
+            // Reflow existing controls rather than rebuilding the form and losing edits.
+            panel.SizeChanged += (_, e) =>
+            {
+                int columns = e.NewSize.Width >= 1250 ? 3 : 2;
+                if (materialGrid.Columns != columns) materialGrid.Columns = columns;
+            };
             for (int i = 0; i < names.Length; i++)
             {
                 var row = new DockPanel { Margin = new Thickness(0) };
@@ -335,10 +399,15 @@ namespace PioneerPlanner.Views
                     (valid ? "" : Loc.T("L102"));
                 return valid;
             }
+            materialFields = fields;
+            string[] ReadMaterials() => fields.Select(f => f.Text).ToArray();
+            var savedMaterials = ReadMaterials();
+            materialsChanged = () => !savedMaterials.SequenceEqual(ReadMaterials());
             void Persist(int[] counts)
             {
-                var service = new CharacterService();
+                var service = shell.Characters;
                 var stored = service.LoadCharacters().Find(c => c.Id == character.Id) ?? throw new InvalidOperationException(Loc.T("L087"));
+                CharacterService.RequireSheetFields(character, stored, gear: false);
                 MaterialInference.Apply(stored, counts);
                 service.UpdateCharacter(stored);
                 MaterialInference.Apply(character, counts);
@@ -354,7 +423,7 @@ namespace PioneerPlanner.Views
                     var cls = data.RootElement.GetProperty("classes").EnumerateArray().First(c => c.GetProperty("class").GetString() == character.ClassName);
                     var natural = cls.GetProperty("levels").EnumerateArray().First(l => l.GetProperty("level").GetInt32() == character.Level).GetProperty("statsDisplay");
                     var caps = cls.GetProperty("maxStatsDisplay");
-                    var dialog = new Window { Title = Loc.T("L092"), Width = 800, Height = 540, MinWidth = 440, MinHeight = 380, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Paint(11,18,32), Foreground = Brushes.White, FontFamily = new FontFamily("Segoe UI"), FontSize = 14 };
+                    var dialog = new Window { Title = Loc.T("L092"), Width = 800, Height = 540, MinWidth = 440, MinHeight = 380, Owner = shell, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Paint(11,18,32), Foreground = Brushes.White, FontFamily = new FontFamily("Segoe UI"), FontSize = 14 };
                     var root = new DockPanel { Margin = new Thickness(16) }; dialog.Content = root;
                     var heading = new StackPanel { Margin = new Thickness(0,0,0,8) };
                     heading.Children.Add(new TextBlock { Text = Loc.T("L092"), Foreground = Paint(99,216,240), FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
@@ -422,11 +491,11 @@ namespace PioneerPlanner.Views
                         try { Persist(counts); }
                         catch(Exception ex) { ShowError(Loc.T("L100")+ex.Message); return; }
                         for(int i=0;i<7;i++) fields[i].Text = counts[i].ToString();
-                        save.IsEnabled = Validate(); refresh(); dialog.DialogResult = true;
+                        savedMaterials = ReadMaterials(); save.IsEnabled = Validate(); refresh(); dialog.DialogResult = true;
                     };
                     dialog.ShowDialog();
                 }
-                catch(Exception ex) { MessageBox.Show(this, Loc.T("L100")+ex.Message); }
+                catch(Exception ex) { MessageBox.Show(shell, Loc.T("L100")+ex.Message); }
             };
             foreach (var field in fields) field.TextChanged += (_, _) => save.IsEnabled = Validate();
             save.IsEnabled = Validate();
@@ -436,10 +505,11 @@ namespace PioneerPlanner.Views
                 try
                 {
                     Persist(values);
+                    savedMaterials = ReadMaterials();
                     refresh();
-                    MessageBox.Show(this, Loc.T("L099"));
+                    MessageBox.Show(shell, Loc.T("L099"));
                 }
-                catch (Exception ex) { MessageBox.Show(this, Loc.T("L100") + ex.Message); }
+                catch (Exception ex) { MessageBox.Show(shell, Loc.T("L100") + ex.Message); }
             };
         }
     }

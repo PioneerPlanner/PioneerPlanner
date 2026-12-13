@@ -1,24 +1,22 @@
-# Visual Studio / .NET build outputs
 .vs/
 **/[Bb]in/
 **/[Oo]bj/
 **/publish/
 *.user
 *.suo
-*.userosscache
-*.sln.docstates
-*.pubxml.user
-# Local saves, exports and credentials
 *.ppbuild
 *.ppmag
+*.ppbackup
+*.pdb
 .env
 .env.*
 *.pfx
 *.p12
-# Game data and binary assets withheld pending third-party review
 /PioneerPlanner/Data/
 /PioneerPlanner/Assets/**/*.ico
 /PioneerPlanner/Assets/**/*.png
-# OS files
+/PioneerPlanner/PioneerPlanner.ico
+**/Saves/
+**/Recovery/
 Thumbs.db
 .DS_Store

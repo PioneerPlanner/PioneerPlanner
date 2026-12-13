@@ -10,12 +10,17 @@ using System.Windows.Media;
 using PioneerPlanner.Localization;
 using PioneerPlanner.Services;
 namespace PioneerPlanner.Views;
-public sealed class MagEncyclopediaWindow : Window
+internal sealed class MagWorkspace : UserControl
 {
 
     private static Brush B(string hex) => (Brush)new BrushConverter().ConvertFromString(hex)!;
     private sealed record Entry(string Id,string Name,JsonElement Parameters);
-    private MagSimulatorWindow? simulator; private MagPlannerView? planner; private TabControl? navigation;
+    private readonly MagSimulatorWindow simulator;
+    private MagPlannerView planner;
+    private readonly ToolSession session;
+    private readonly TabControl navigation = new() { Background=B("#0B1220"), BorderBrush=B("#0B1220") };
+    private readonly Grid pagesHost = new();
+    private bool plannerVisited, simulatorVisited;
     private readonly List<Entry> entries = new();
     private readonly JsonElement tables;
     private readonly JsonElement catalog;
@@ -33,16 +38,46 @@ public sealed class MagEncyclopediaWindow : Window
     private readonly TextBlock count = new() { Foreground=Brushes.White };
     private static JsonElement Load(string name) { using var doc=JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Data",name))); return doc.RootElement.Clone(); }
     private static string NameOf(JsonElement item) { var n=item.GetProperty("name"); return n.GetProperty(Loc.Language).GetString() ?? n.GetProperty("en").GetString() ?? "????"; }
-    public MagEncyclopediaWindow()
+    internal MagWorkspace(ToolSession session)
     {
+        this.session = session;
         catalog=Load("items_catalog.json").GetProperty("items"); tables=Load("items.json").GetProperty("MagFeedResults");
         foreach(var p in catalog.EnumerateObject()) if(p.Value.GetProperty("category").GetString()=="mag" && NameOf(p.Value)!="????") entries.Add(new(p.Name,NameOf(p.Value),p.Value.GetProperty("parameters")));
-        Title=Loc.T("Mag.MagEncyclopedia"); Width=1060; Height=740; MinWidth=1000; MinHeight=720; WindowStartupLocation=WindowStartupLocation.CenterOwner; Background=B("#0B1220"); Foreground=Brushes.White;
-        var tabs=new TabControl{Background=B("#0B1220"),BorderBrush=B("#0B1220")}; Content=tabs; navigation=tabs; var root=new DockPanel { Background=B("#0B1220") }; var frame=new Border{Background=B("#0B1220"),Padding=new Thickness(18),Child=root}; tabs.Items.Add(new TabItem{Header=Loc.T("Mag.Encyclopedia"),Content=frame}); tabs.Items.Add(new TabItem{Header=Loc.T("Mag.FeedingSimulator"),Content=simulator=new MagSimulatorWindow(catalog,tables,0)}); tabs.Items.Add(new TabItem{Header=Loc.T("Mag.Planner"),Content=planner=new MagPlannerView(catalog,tables)});
+        Background=B("#0B1220"); Foreground=Brushes.White;
+        // Tabs select a retained panel. Switching tabs no longer detaches a running
+        // planner, recreates a presenter or resets its scroll position.
+        var layout = new DockPanel();
+        Content = layout;
+        // The MAG tools share one left-aligned header, like character sheets.
+        // Navigation is only a selector: the retained pages live in pagesHost.
+        var workspaceHeader = new StackPanel { Margin = new Thickness(20, 16, 20, 0) };
+        var workspaceTitle = new TextBlock { Text = Loc.T("L008"), FontSize = 28,
+            FontWeight = FontWeights.SemiBold, Foreground = B("#E1ECF7"),
+            Margin = new Thickness(0,0,0,10) };
+        workspaceHeader.Children.Add(workspaceTitle);
+        navigation.VerticalAlignment = VerticalAlignment.Top;
+        navigation.BorderThickness = new Thickness(0);
+        IntegratedTabs.Apply(navigation, headersOnly: true);
+        workspaceHeader.Children.Add(navigation);
+        DockPanel.SetDock(workspaceHeader, Dock.Top);
+        layout.Children.Add(workspaceHeader);
+        layout.Children.Add(pagesHost);
+        var root = new DockPanel { Background=B("#0B1220") };
+        pagesHost.Children.Add(new Border { Background=B("#0B1220"), Padding=new Thickness(14), Child=root });
+        pagesHost.Children.Add(simulator = new MagSimulatorWindow(catalog,tables,0));
+        pagesHost.Children.Add(planner = new MagPlannerView(catalog,tables,session));
+        foreach (var key in new[] { "Mag.Encyclopedia", "Mag.FeedingSimulator", "Mag.Planner" })
+            navigation.Items.Add(new TabItem { Header=Loc.T(key) });
+        navigation.SelectionChanged += (_, _) => DisplayTab();
+        navigation.SelectedIndex = 0;
+        DisplayTab();
         var header=new StackPanel { Margin=new Thickness(0,0,0,8) }; DockPanel.SetDock(header,Dock.Top); root.Children.Add(header);
-        header.Children.Add(Text(Title,23)); header.Children.Add(Text("PHANTASY STAR ONLINE • EPISODE I & II • GAMECUBE",12));
+        var sectionTitle = Text(Loc.T("Mag.MagEncyclopedia"), 20);
+        sectionTitle.FontWeight = FontWeights.SemiBold;
+        sectionTitle.Foreground = B("#E1ECF7");
+        header.Children.Add(sectionTitle);
         var left=new StackPanel { Width=240, Margin=new Thickness(0,0,20,0) }; DockPanel.SetDock(left,Dock.Left); root.Children.Add(left);
-        left.Children.Add(Text(Loc.T("Mag.SearchForAMag"),13)); search.MinHeight=30; left.Children.Add(search);
+        left.Children.Add(Text(Loc.T("Mag.SearchForAMag"),13)); search.MinHeight=32; search.SetResourceReference(FrameworkElement.StyleProperty, "PioneerSearchField"); left.Children.Add(search);
         var filters=new Grid(); filters.ColumnDefinitions.Add(new ColumnDefinition()); filters.ColumnDefinitions.Add(new ColumnDefinition()); left.Children.Add(filters);
         filter.Items.Add(Loc.T("Mag.AllFeedingTables")); for(int i=0;i<tables.GetArrayLength();i++) filter.Items.Add(Loc.T("Mag.Table")+(i+1)); filter.SelectedIndex=0; filter.Margin=new Thickness(0,8,0,8); filter.Margin=new Thickness(0,6,3,6); filters.Children.Add(filter);
         stageFilter.Items.Add(Loc.T("Mag.AllStages")); for(int i=0;i<6;i++)stageFilter.Items.Add(StageName(i)); stageFilter.SelectedIndex=0; stageFilter.Margin=new Thickness(0,0,0,8); stageFilter.Margin=new Thickness(3,6,0,6); Grid.SetColumn(stageFilter,1); filters.Children.Add(stageFilter);
@@ -51,16 +86,42 @@ public sealed class MagEncyclopediaWindow : Window
         root.Children.Add(new ScrollViewer { Content=detail, VerticalScrollBarVisibility=ScrollBarVisibility.Auto });
         search.TextChanged+=(_,_)=>Refresh(); filter.SelectionChanged+=(_,_)=>Refresh(); stageFilter.SelectionChanged+=(_,_)=>Refresh(); grouping.SelectionChanged+=(_,_)=>Refresh(); list.SelectionChanged+=(_,_)=>ShowEntry(); Refresh();
     }
-    internal void PrepareOptimizerRoute(string className, string sectionId, int[] goal, int? form = null, bool allowTransfers = true)
+    private void DisplayTab()
     {
-        if (planner == null || navigation == null) throw new InvalidOperationException(Loc.T("L067"));
-        planner.PrepareOptimizerRoute(className, sectionId, goal, form, allowTransfers);
-        navigation.SelectedIndex = 2;
-        // Start after the selected tab has been rendered, so progress and cancellation are visible.
-        EventHandler? start = null;
-        start = (_, _) => { ContentRendered -= start; planner.StartOptimizerRoute(); };
-        ContentRendered += start;
+        for (int i=0; i<pagesHost.Children.Count; i++)
+            pagesHost.Children[i].Visibility = i == navigation.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
+        plannerVisited |= navigation.SelectedIndex == 2;
+        simulatorVisited |= navigation.SelectedIndex == 1;
     }
+
+    internal MagDisplaySettings CaptureDisplay() => new(1, grouping.SelectedIndex);
+    internal void RestoreDisplay(MagDisplaySettings? value)
+    {
+        if (value?.IsValid == true) grouping.SelectedIndex = value.Grouping;
+    }
+
+    internal void Stop() => planner.Stop();
+    internal void ShowPlanner() => navigation.SelectedIndex = 2;
+    internal void StartRoute() => planner.StartOptimizerRoute();
+
+    private bool ReplacePlanner(Window owner, Action<MagPlannerView> prepare)
+    {
+        if (session.Running == Calculation.Planner) { MessageBox.Show(owner, Loc.T("Nav.Busy")); return false; }
+        if (plannerVisited && !MainWindow.Confirm(owner, "Nav.Plan")) return false;
+        // Validate the replacement before releasing the previous result.
+        var next = new MagPlannerView(catalog,tables,session);
+        prepare(next);
+        planner.Stop();
+        pagesHost.Children.Remove(planner);
+        pagesHost.Children.Add(planner = next);
+        ShowPlanner();
+        DisplayTab();
+        return true;
+    }
+
+    internal bool TryPrepare(Window owner, string className, string section, int[] goal, int? form, bool transfers) =>
+        ReplacePlanner(owner, next => next.PrepareOptimizerRoute(className, section, goal, form, transfers));
+
     private static TextBlock Text(string s,double size=15) => new() { Text=s, FontSize=size, Foreground=Brushes.White, TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,3,0,7) };
     private void Refresh()
     {
@@ -72,7 +133,34 @@ public sealed class MagEncyclopediaWindow : Window
         list.GroupStyle.Clear();
         var expander=new FrameworkElementFactory(typeof(Expander)); expander.SetBinding(Expander.IsExpandedProperty,new System.Windows.Data.Binding("Name"){Mode=System.Windows.Data.BindingMode.OneWay,Converter=new GroupOpenConverter(!string.IsNullOrWhiteSpace(search.Text)||filter.SelectedIndex>0||stageFilter.SelectedIndex>0,grouping.SelectedIndex==1)}); expander.SetValue(Control.ForegroundProperty,B("#54D5EC")); expander.SetBinding(HeaderedContentControl.HeaderProperty,new System.Windows.Data.Binding("Name"){Mode=System.Windows.Data.BindingMode.OneWay}); expander.SetValue(FrameworkElement.MarginProperty,new Thickness(3,5,3,3)); expander.AppendChild(new FrameworkElementFactory(typeof(ItemsPresenter)));
         var groupStyle=new GroupStyle{ContainerStyle=new Style(typeof(GroupItem))}; groupStyle.ContainerStyle.Setters.Add(new Setter(Control.TemplateProperty,new ControlTemplate(typeof(GroupItem)){VisualTree=expander})); list.GroupStyle.Add(groupStyle);
-        var itemStyle=new Style(typeof(ListBoxItem)); itemStyle.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(8,5,8,5))); itemStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch)); list.ItemContainerStyle=itemStyle;
+        // Use the same cyan selection as the other encyclopedias instead of
+        // the system ListBox highlight. Keep keyboard focus visible.
+        var itemStyle = new Style(typeof(ListBoxItem));
+        itemStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(8,5,8,5)));
+        itemStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
+        itemStyle.Setters.Add(new Setter(Control.ForegroundProperty, B("#D9E7F5")));
+        itemStyle.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(3,1,3,1)));
+        var shell = new FrameworkElementFactory(typeof(Border), "ItemShell");
+        shell.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
+        shell.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+        shell.SetValue(Border.BorderBrushProperty, Brushes.Transparent);
+        shell.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+        presenter.SetValue(FrameworkElement.MarginProperty, new Thickness(8,4,8,4));
+        shell.AppendChild(presenter);
+        var template = new ControlTemplate(typeof(ListBoxItem)) { VisualTree = shell };
+        var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+        hover.Setters.Add(new Setter(Border.BackgroundProperty, B("#20394A"), "ItemShell"));
+        template.Triggers.Add(hover);
+        var selected = new Trigger { Property = ListBoxItem.IsSelectedProperty, Value = true };
+        selected.Setters.Add(new Setter(Border.BackgroundProperty, B("#214858"), "ItemShell"));
+        selected.Setters.Add(new Setter(Control.ForegroundProperty, B("#63D8F0")));
+        template.Triggers.Add(selected);
+        var focus = new Trigger { Property = UIElement.IsKeyboardFocusWithinProperty, Value = true };
+        focus.Setters.Add(new Setter(Border.BorderBrushProperty, B("#63D8F0"), "ItemShell"));
+        template.Triggers.Add(focus);
+        itemStyle.Setters.Add(new Setter(Control.TemplateProperty, template));
+        list.ItemContainerStyle = itemStyle;
         count.Text=$"{rows.Count} / {entries.Count}"; list.SelectedItem=rows.FirstOrDefault(x=>x.Id==old)??rows.FirstOrDefault(x=>x.Id=="0200")??rows.FirstOrDefault(); if(rows.Count==0) detail.Children.Clear();
     }
     private sealed class GroupOpenConverter(bool filtered,bool byTable):System.Windows.Data.IValueConverter
@@ -121,7 +209,7 @@ public sealed class MagEncyclopediaWindow : Window
         foreach(var x in new[]{("OnBoss",Loc.T("Mag.BossArena")),("OnPBFull",Loc.T("Mag.FullPBGauge")),("OnLowHP",Loc.T("Mag.LowHP")),("OnDeath",Loc.T("Mag.Death"))}) { int n=V(x.Item1); var card=new StackPanel();var label=Text(x.Item2,12);label.Foreground=B("#9BAFC5");card.Children.Add(label);var value=Text(DescribeMagEffect(n),15);value.FontWeight=FontWeights.SemiBold;card.Children.Add(value);effects.Children.Add(new Border{Background=B("#152233"),CornerRadius=new CornerRadius(6),Padding=new Thickness(8,2,8,2),Margin=new Thickness(0,0,6,6),Child=card}); }
         evolution.Children.Add(Text(Loc.T("Mag.ObtainingConditions"),20));
         int form=Convert.ToInt32(e.Id.Substring(2),16); int stage=Stage(e);
-        if(stage==4){evolution.Children.Add(Text(Loc.T("Mag.Level100OrAboveMultipleOf5")));foreach(var g in MagPlanner.Candidates(form).GroupBy(x=>MagEvolutionRules.Equation(x.Section))){evolution.Children.Add(Text(g.Key,16));foreach(var c in g.GroupBy(x=>x.ClassIndex)){evolution.Children.Add(Text(MagEvolutionRules.Classes[c.Key]+":",13));var ids=new WrapPanel();foreach(var id in c.Select(x=>x.Section).Distinct()){var badge=SectionIdIcon.Badge(MagEvolutionRules.Sections[id]);badge.Margin=new Thickness(0,2,12,4);ids.Children.Add(badge);}evolution.Children.Add(ids);}}var plan=new Button{Content=Loc.T("Mag.PlanThisMag")};plan.Click+=(_,_)=>{planner?.SelectMag(form);if(navigation!=null)navigation.SelectedIndex=2;};detail.Children.Add(plan);}
+        if(stage==4){evolution.Children.Add(Text(Loc.T("Mag.Level100OrAboveMultipleOf5")));foreach(var g in MagPlanner.Candidates(form).GroupBy(x=>MagEvolutionRules.Equation(x.Section))){evolution.Children.Add(Text(g.Key,16));foreach(var c in g.GroupBy(x=>x.ClassIndex)){evolution.Children.Add(Text(MagEvolutionRules.Classes[c.Key]+":",13));var ids=new WrapPanel();foreach(var id in c.Select(x=>x.Section).Distinct()){var badge=SectionIdIcon.Badge(MagEvolutionRules.Sections[id]);badge.Margin=new Thickness(0,2,12,4);ids.Children.Add(badge);}evolution.Children.Add(ids);}}var plan=new Button{Content=Loc.T("Mag.PlanThisMag")};plan.Click+=(_,_)=>{ReplacePlanner(Window.GetWindow(this), next => next.SelectMag(form));};detail.Children.Add(plan);}
         else evolution.Children.Add(Text(stage==0?Loc.T("Mag.InitialMagLevel5"):stage==5?Loc.T("Mag.CellRequirementsOrAvailabilityPendingVerification"):StageName(stage)+" — "+Loc.T("Mag.DetailedRequirementsPendingVerification"),14));
         feeding.Children.Add(Text(Loc.T("Mag.FoodEffects"),20));
         string[] foods = GameConstants.FoodIds; string[] keys = GameConstants.FeedingKeys;
@@ -129,7 +217,7 @@ public sealed class MagEncyclopediaWindow : Window
         MagFeedingTable.Header(grid,Loc.T("Mag.Food"),false);
         var table=tables[V("FeedTable")]; for(int i=0;i<foods.Length;i++) { MagFeedingTable.Cell(grid,i+1,0,MagFeedingTable.Text(NameOf(catalog.GetProperty(foods[i])),0)); for(int c=0;c<keys.Length;c++){int n=table[i].GetProperty(keys[c]).GetInt32();MagFeedingTable.Cell(grid,i+1,c+1,MagFeedingTable.Text(n.ToString("+0;-0;0"),c+1,n));} } feeding.Children.Add(grid);
         if(stage==4) evolution.Children.Add(Text(Loc.T("Mag.DetailedRequirementsPendingVerification2"),13));
-        var sim=new Button{Content=Loc.T("Mag.OpenFeedingSimulator"),Margin=new Thickness(0,6,0,0)}; sim.Click+=(_,_)=>{if(simulator?.PrepareFromEncyclopedia(form,stage switch {0=>InitialMagLevel,1=>FirstEvolutionLevel,2=>SecondEvolutionLevel,3=>ThirdEvolutionLevel,4=>RareEvolutionLevel,_=>0})==true && navigation!=null)navigation.SelectedIndex=1;}; detail.Children.Add(sim);
+        var sim=new Button{Content=Loc.T("Mag.OpenFeedingSimulator"),Margin=new Thickness(0,10,0,0),HorizontalAlignment=HorizontalAlignment.Left}; sim.Click+=(_,_)=>{if(simulatorVisited && !simulator.HasSimulation && !MainWindow.Confirm(Window.GetWindow(this), "Nav.Sim")) return; if(simulator.PrepareFromEncyclopedia(form,stage switch {0=>InitialMagLevel,1=>FirstEvolutionLevel,2=>SecondEvolutionLevel,3=>ThirdEvolutionLevel,4=>RareEvolutionLevel,_=>0}))navigation.SelectedIndex=1;}; detail.Children.Add(sim);
         pages.SelectedIndex=detailTabIndex;
         pages.SelectionChanged+=(_,args)=>{if(args.Source==pages && pages.SelectedIndex>=0)detailTabIndex=pages.SelectedIndex;};
     }

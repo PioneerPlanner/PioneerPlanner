@@ -17,7 +17,8 @@ internal static class OptimizerBuildDialogs
     {
         try
         {
-            var service = new CharacterService();
+            var shell = (owner as MainWindow) ?? (MainWindow)owner.Owner;
+            var service = shell.Characters;
             var characters = service.LoadCharacters();
             var character = characters.SingleOrDefault(c => c.Id == entry.Constraints.Request.Profile.CharacterId);
             if (character == null || !CharacterBuildPlan.CanAttach(character, entry))
@@ -27,6 +28,7 @@ internal static class OptimizerBuildDialogs
                 MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             if (!CharacterBuildPlan.TryAttach(character, entry)) return;
             service.SaveCharacters(characters);
+            shell.RefreshCharacters();
             MessageBox.Show(owner, Loc.F("TargetBuild.Attached", character.Name), Loc.T("TargetBuild.Attach"));
         }
         catch (Exception ex) { MessageBox.Show(owner, Loc.T("L100") + ex.Message); }
@@ -40,7 +42,7 @@ internal static class OptimizerBuildDialogs
             var dialog=new SaveFileDialog { Filter=Loc.T(report?"BuildFiles.TextFilter":"BuildFiles.Filter"), DefaultExt=report?".txt":".ppbuild", AddExtension=true,
                 FileName=$"{p.ClassName}-{p.SectionId}-Lv{entry.Constraints.Request.TargetLevel}", OverwritePrompt=true };
             if(dialog.ShowDialog(owner)!=true) return;
-            File.WriteAllText(dialog.FileName,report?OptimizerBuildFiles.Report(entry,classes,units):OptimizerBuildFiles.Serialize(entry),new System.Text.UTF8Encoding(false));
+            SafeUserExport.Write(dialog.FileName,report?OptimizerBuildFiles.Report(entry,classes,units):OptimizerBuildFiles.Serialize(entry),new System.Text.UTF8Encoding(false));
             MessageBox.Show(owner,Loc.T("BuildFiles.Saved"),Loc.T("Optimizer.Title"));
         }
         catch(Exception ex) { MessageBox.Show(owner,Loc.T("L100")+ex.Message); }

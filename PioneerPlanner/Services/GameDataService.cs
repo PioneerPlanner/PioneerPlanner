@@ -15,6 +15,9 @@ namespace PioneerPlanner.Services
             return JsonDocument.Parse(File.ReadAllText(path));
         }
 
+        internal EncyclopediaCatalog LoadItemCatalog() =>
+            EncyclopediaCatalog.Load(Path.Combine(_dataFolder, "items_catalog.json"));
+
         public int CountItems()
         {
             using var document = Load("items_catalog.json");

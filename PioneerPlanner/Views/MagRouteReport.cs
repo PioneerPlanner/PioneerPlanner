@@ -27,6 +27,8 @@ internal sealed class MagRouteReport
         MagName = magName;
         Level = level;
         this.french = french;
+        summary.Add(Loc.T("Mag.TransferModelNotice", french));
+        summary.Add(string.Format(Loc.T("Mag.StartSyncModelNotice", french), PioneerPlanner.Services.GameConstants.InitialMagSynchro));
     }
     public string FileName => "PioneerPlanner-" + string.Concat(MagName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)) + "-Lv" + Level + ".txt";
     public void AddSummary(string text) => summary.Add(text);

@@ -32,7 +32,7 @@ public sealed class MagPlannerView : UserControl
     static void StyleCheck(CheckBox cb)
     {
         var template=(ControlTemplate)System.Windows.Markup.XamlReader.Parse(@"<ControlTemplate xmlns=""http://schemas.microsoft.com/winfx/2006/xaml/presentation"" xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml"" TargetType=""CheckBox""><StackPanel Orientation=""Horizontal"" Background=""Transparent""><Border x:Name=""Mark"" Width=""18"" Height=""18"" CornerRadius=""4"" Background=""#152233"" BorderBrush=""#53758D"" BorderThickness=""1"" VerticalAlignment=""Center"" Margin=""0,0,7,0""><TextBlock x:Name=""Tick"" Text=""✓"" Foreground=""#0B1220"" FontWeight=""Bold"" HorizontalAlignment=""Center"" VerticalAlignment=""Center"" Visibility=""Hidden""/></Border><ContentPresenter VerticalAlignment=""Center""/></StackPanel><ControlTemplate.Triggers><Trigger Property=""IsChecked"" Value=""True""><Setter TargetName=""Mark"" Property=""Background"" Value=""#54D5EC""/><Setter TargetName=""Tick"" Property=""Visibility"" Value=""Visible""/></Trigger><Trigger Property=""IsMouseOver"" Value=""True""><Setter TargetName=""Mark"" Property=""BorderBrush"" Value=""#54D5EC""/></Trigger><Trigger Property=""IsEnabled"" Value=""False""><Setter Property=""Opacity"" Value=""0.5""/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
-        cb.Template=template; cb.Margin=new Thickness(0,4,8,4);
+        cb.Template=template; cb.Margin=new Thickness(0,3,8,3);
     }
     static ToolTip PhotonTip(int index)
     {
@@ -49,7 +49,7 @@ public sealed class MagPlannerView : UserControl
 
     static string NameOf(JsonElement item)=>item.GetProperty("name").GetProperty(Loc.Language).GetString()??"????";
     public void SelectMag(int id){var choice=target.Items.Cast<Choice>().FirstOrDefault(x=>x.Id==id);if(choice!=null&&anyMag.IsEnabled){anyMag.IsChecked=false;target.SelectedItem=choice;}}
-    // Called on a fresh manager window: exact stats, optional rare form, no imposed PB.
+    // Called on a fresh planner: exact stats, optional rare form, no imposed PB.
     internal void PrepareOptimizerRoute(string className, string sectionId, int[] goal, int? form = null, bool allowTransfers = true)
     {
         int c=Array.IndexOf(classes,className), s=Array.IndexOf(sectionNames,sectionId);
@@ -75,46 +75,58 @@ public sealed class MagPlannerView : UserControl
     {
         if(cts==null && run.IsEnabled) run.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
-    public MagPlannerView(JsonElement catalog,JsonElement tables){
-        var root=new Grid{Background=B("#0B1220"),Margin=new Thickness(18)};root.ColumnDefinitions.Add(new(){Width=new GridLength(300)});root.ColumnDefinitions.Add(new());Content=root;
+    private bool closed;
+    internal void Stop() { closed = true; cts?.Cancel(); }
+
+    internal MagPlannerView(JsonElement catalog,JsonElement tables, ToolSession session){
+        var root=new Grid{Background=B("#0B1220"),Margin=new Thickness(12)};root.ColumnDefinitions.Add(new(){Width=new GridLength(300)});root.ColumnDefinitions.Add(new());Content=root;
         var left=new StackPanel{Margin=new Thickness(0,0,16,0)};root.Children.Add(new ScrollViewer{Content=left,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
-        StackPanel fields=left; void Field(string name,Control control){fields.Children.Add(new TextBlock{Text=name,Foreground=Brushes.White,Margin=new Thickness(0,8,0,3)});fields.Children.Add(control);}
+        StackPanel fields=left; void Field(string name,Control control){fields.Children.Add(new TextBlock{Text=name,Foreground=Brushes.White,Margin=new Thickness(0,6,0,3)});fields.Children.Add(control);}
         foreach(var p in catalog.EnumerateObject().Where(p=>p.Value.GetProperty("category").GetString()=="mag").OrderBy(p=>NameOf(p.Value))){int id=Convert.ToInt32(p.Name.Substring(2),16);if((id>=FirstRareForm&&id<=LastRareForm)&&NameOf(p.Value)!="????")target.Items.Add(new Choice(id,NameOf(p.Value)));}
-        target.SelectedItem=target.Items.Cast<Choice>().FirstOrDefault(x=>x.Name=="Sato")??target.Items.Cast<Choice>().First();left.Children.Add(new TextBlock{Text=Loc.T("Mag.MagObjective"),FontSize=22,Foreground=B("#54D5EC"),Margin=new Thickness(0,0,0,12)});anyMag.Content=Loc.T("Mag.AllMagsNoRequiredFinalForm");left.Children.Add(anyMag);Field(Loc.T("Mag.TargetMag"),target);var targetLabel=left.Children[left.Children.Count-2];
+        target.SelectedItem=target.Items.Cast<Choice>().FirstOrDefault(x=>x.Name=="Sato")??target.Items.Cast<Choice>().First();left.Children.Add(new TextBlock{Text=Loc.T("Mag.MagObjective"),FontSize=22,Foreground=B("#54D5EC"),Margin=new Thickness(0,0,0,7)});anyMag.Content=Loc.T("Mag.AllMagsNoRequiredFinalForm");left.Children.Add(anyMag);Field(Loc.T("Mag.TargetMag"),target);var targetLabel=left.Children[left.Children.Count-2];
+        left.Children.Insert(1, new TextBlock{Text=Loc.F("Mag.StartSyncModelNotice", InitialMagSynchro),Foreground=B("#EBC886"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,0,0,5)});
+        left.Children.Insert(2, new TextBlock{Text=Loc.T("Mag.TransferModelNotice"),Foreground=B("#EBC886"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,0,0,7)});
+        ContextHelp.Attach(anyMag,"Help.Mag.Any"); ContextHelp.Attach(target,"Help.Mag.Target");
         var freeOwnerPanel=new StackPanel{Visibility=Visibility.Collapsed};
         freeOwnerPanel.Children.Add(new TextBlock{Text=Loc.T("Mag.FeedingCharacter"),Foreground=B("#54D5EC"),FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,10,0,3)});
         var ownerFields=new System.Windows.Controls.Primitives.UniformGrid{Columns=2};
         var classField=new StackPanel{Margin=new Thickness(0,0,5,0)};var sectionField=new StackPanel{Margin=new Thickness(5,0,0,0)};
         classField.Children.Add(new TextBlock{Text=Loc.T("L024"),Foreground=Brushes.White,Margin=new Thickness(0,3,0,3)});classField.Children.Add(cls);
         sectionField.Children.Add(new TextBlock{Text="Section ID",Foreground=Brushes.White,Margin=new Thickness(0,3,0,3)});sectionField.Children.Add(sid);
+        ContextHelp.Attach(cls,"Help.Mag.Owner"); ContextHelp.Attach(sid,"Help.Mag.Owner");
         ownerFields.Children.Add(classField);ownerFields.Children.Add(sectionField);freeOwnerPanel.Children.Add(ownerFields);
         var ownerHint=new TextBlock{Text=Loc.T("Mag.RouteWithoutCharacterTransfers"),Foreground=B("#A3BBD0"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,0)};
         freeOwnerPanel.Children.Add(ownerHint);
         left.Children.Add(freeOwnerPanel);
         profile.ItemsSource=new[]{Loc.T("Mag.PhysicalPOWDEX"),Loc.T("Mag.TechniquesMINDDEX"),Loc.T("Mag.HybridPOWMIND")};profile.SelectedIndex=0;Field(Loc.T("Mag.BuildProfile"),profile);var profileLabel=left.Children[left.Children.Count-2];
-        left.Children.Add(new Border{Background=B("#152233"),CornerRadius=new CornerRadius(8),Padding=new Thickness(10),Margin=new Thickness(0,8,0,10),Child=conditions});full.Content=Loc.T("Mag.ContinueToLevel200");left.Children.Add(full);
+        ContextHelp.Attach(profile,"Help.Mag.Profile");
+        left.Children.Add(new Border{Background=B("#152233"),CornerRadius=new CornerRadius(8),Padding=new Thickness(8),Margin=new Thickness(0,6,0,6),Child=conditions});full.Content=Loc.T("Mag.ContinueToLevel200");left.Children.Add(full);
+        ContextHelp.Attach(full,"Help.Mag.Full");
         var transfers=_allowTransfers; transfers.Content=Loc.T("Mag.AllowTransfers");
         left.Children.Add(transfers);
-        transfers.ToolTip=new ToolTip{Content=new TextBlock{Text=Loc.T("Mag.TemporarilyTransferTheMagToAnotherCharacter"),TextWrapping=TextWrapping.Wrap,MaxWidth=320}};
+        ContextHelp.Attach(transfers,"Mag.TemporarilyTransferTheMagToAnotherCharacter");
         var pbPanel=new System.Windows.Controls.Primitives.UniformGrid{Columns=2};var pbChecks=pbNames.Select((name,i)=>new CheckBox{Content=name,Foreground=Brushes.White,Margin=new Thickness(0,3,10,3),IsChecked=false,ToolTip=PhotonTip(i)}).ToArray();
         foreach(var cb in new[]{full,transfers,advanced,anyMag}.Concat(pbChecks))StyleCheck(cb);
         bool autoShown=false, updatingPB=false;
         var obtained=new TextBlock{Foreground=B("#54D5EC"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,4)};
         foreach(var pb in pbChecks){ToolTipService.SetInitialShowDelay(pb,150);ToolTipService.SetShowDuration(pb,12000);}
-        left.Children.Add(new TextBlock{Text=Loc.T("Mag.DesiredPhotonBlasts0To3"),Foreground=Brushes.White,Margin=new Thickness(0,8,0,3)});left.Children.Add(pbPanel);left.Children.Add(obtained);
+        var pbLabel=new TextBlock{Text=Loc.T("Mag.DesiredPhotonBlasts0To3"),Foreground=Brushes.White,Margin=new Thickness(0,8,0,3)};
+        ContextHelp.Attach(pbLabel,"Help.Mag.PB"); left.Children.Add(pbLabel);left.Children.Add(pbPanel);left.Children.Add(obtained);
         foreach(var cb in pbChecks){pbPanel.Children.Add(cb);cb.Checked+=(_,_)=>{if(!updatingPB){autoShown=false;obtained.Text="";}if(pbChecks.Count(x=>x.IsChecked==true)>3)cb.IsChecked=false;};cb.Unchecked+=(_,_)=>{if(!updatingPB){autoShown=false;obtained.Text="";}};}advanced.Content=new TextBlock{Text=Loc.T("Mag.AdvancedMode"),Foreground=Brushes.White};left.Children.Add(advanced);left.Children.Add(options);fields=options;options.Visibility=Visibility.Collapsed;advanced.Checked+=(_,_)=>{options.Visibility=Visibility.Visible;profile.Visibility=profileLabel.Visibility=full.Visibility=Visibility.Collapsed;};advanced.Unchecked+=(_,_)=>{options.Visibility=Visibility.Collapsed;profile.Visibility=profileLabel.Visibility=full.Visibility=Visibility.Visible;};
+        ContextHelp.Attach(advanced,"Help.Mag.Advanced");
         cls.ItemsSource=classes;cls.SelectedIndex=0;sid.ItemsSource=sectionNames;sid.ItemTemplate=SectionIdIcon.StringTemplate();sid.SelectedIndex=0;
         string[] keys = GameConstants.StatKeys;string[] defaults={"5","150","45","0"};
         string[] statColors = GameConstants.StatColors;
         var statGrid=new System.Windows.Controls.Primitives.UniformGrid{Columns=2,Margin=new Thickness(0,4,0,8)};
         for(int i=0;i<4;i++){
             stats[i]=new TextBox{Text=defaults[i],MinHeight=30,Padding=new Thickness(8,4,8,4)};NumericInput.Attach(stats[i]);
+            ContextHelp.Attach(stats[i],"Help.Mag.Advanced");
             var cell=new StackPanel{Margin=new Thickness(4)};
             cell.Children.Add(new TextBlock{Text=keys[i],Foreground=B(statColors[i]),FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,4)});cell.Children.Add(stats[i]);statGrid.Children.Add(cell);
         }
         options.Children.Add(statGrid);
         var balanceHint=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,4)};
-        options.Children.Add(new Border{Background=B("#152233"),CornerRadius=new CornerRadius(8),Padding=new Thickness(12),Margin=new Thickness(0,0,0,12),Child=balanceHint});
+        options.Children.Add(new Border{Background=B("#152233"),CornerRadius=new CornerRadius(8),Padding=new Thickness(9),Margin=new Thickness(0,0,0,7),Child=balanceHint});
         void UpdateConditions(){
             bool isFree=anyMag.IsChecked==true;
             freeOwnerPanel.Visibility=(isFree||(_preferPrimary && advanced.IsChecked==true))?Visibility.Visible:Visibility.Collapsed;
@@ -165,6 +177,7 @@ public sealed class MagPlannerView : UserControl
         anyMag.Unchecked+=(_,_)=>{target.Visibility=targetLabel.Visibility=Visibility.Visible;freeOwnerPanel.Visibility=Visibility.Collapsed;UpdateConditions();};
         profile.SelectionChanged+=(_,_)=>UpdateConditions();full.Checked+=(_,_)=>UpdateConditions();full.Unchecked+=(_,_)=>UpdateConditions();advanced.Checked+=(_,_)=>UpdateConditions();advanced.Unchecked+=(_,_)=>UpdateConditions();
         UpdateConditions();
+        ContextHelp.Attach(run,"Help.Mag.Search");
         run.Content=Loc.T("Mag.GenerateRoute");cancel.Content=Loc.T("L028");cancel.IsEnabled=false;left.Children.Add(run);left.Children.Add(new TextBlock{Text=Loc.T("Mag.BoundedSearchNoResultDoesNotMean"),Foreground=Brushes.White,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,0)});
         var clearPB=new Button{Content=Loc.T("Mag.ClearAll")};left.Children.Insert(left.Children.IndexOf(obtained)+1,clearPB);clearPB.Click+=(_,_)=>{updatingPB=true;foreach(var cb in pbChecks)cb.IsChecked=false;updatingPB=false;autoShown=false;obtained.Text="";};
         var right=new DockPanel();
@@ -182,13 +195,13 @@ public sealed class MagPlannerView : UserControl
         var actionNotice=new TextBlock{Foreground=B("#48E2B3"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,6),Visibility=Visibility.Collapsed};
         void Notice(string message,bool error=false){actionNotice.Text=message;actionNotice.Foreground=B(error?"#FFC43D":"#48E2B3");actionNotice.Visibility=Visibility.Visible;}
         Grid.SetColumn(right,1);root.Children.Add(right);DockPanel.SetDock(status,Dock.Top);
-        var stop=new Button{Content=Loc.T("Mag.CancelSearch")};stop.Click+=(_,_)=>cts?.Cancel();var actions=new WrapPanel{Margin=new Thickness(0,6,0,6)};DockPanel.SetDock(actions,Dock.Top);right.Children.Add(actions);right.Children.Add(status);DockPanel.SetDock(actionNotice,Dock.Top);right.Children.Add(actionNotice);actions.Children.Add(stop);
-        Button Action(string title,Action action){var b=new Button{Content=title,Margin=new Thickness(0,0,6,0),IsEnabled=false};b.Click+=(_,_)=>{try{action();}catch(Exception ex){Notice(Loc.T("Mag.ActionFailed")+ex.Message,true);}};actions.Children.Add(b);return b;}
+        var stop=new Button{Content=Loc.T("Mag.CancelSearch")};stop.Click+=(_,_)=>cts?.Cancel();var actions=new WrapPanel{Margin=new Thickness(0,2,0,5)};DockPanel.SetDock(actions,Dock.Top);right.Children.Add(actions);right.Children.Add(status);DockPanel.SetDock(actionNotice,Dock.Top);right.Children.Add(actionNotice);actions.Children.Add(stop);var diagnostics=new Button{Content=Loc.T("Diagnostics.Title"),Margin=new Thickness(0,0,6,4),Padding=new Thickness(12,5,12,5)};diagnostics.Click+=(_,_)=>DiagnosticsWindow.Open(Window.GetWindow(this),"mag_planner");actions.Children.Add(diagnostics);
+        Button Action(string title,Action action){var b=new Button{Content=title,Margin=new Thickness(0,0,6,4),Padding=new Thickness(12,5,12,5),IsEnabled=false};b.Click+=(_,_)=>{try{action();}catch(Exception ex){Notice(Loc.T("Mag.ActionFailed")+ex.Message,true);}};actions.Children.Add(b);return b;}
         var copy=Action(Loc.T("Mag.Copy"),()=>{Clipboard.SetText(exportText);Notice(Loc.T("Mag.RouteCopied"));});
         var save=Action(Loc.T("Mag.ExportTXT"),()=>{
             if(currentReport==null)return;
             var d=new SaveFileDialog{Filter=Loc.T("Mag.TextFileTxtTxt"),FileName=currentReport.FileName,DefaultExt=".txt",AddExtension=true};
-            if(d.ShowDialog()==true){File.WriteAllText(d.FileName,exportText,new UTF8Encoding(true));Notice(Loc.T("Mag.RouteExported"));}
+            if(d.ShowDialog()==true){SafeUserExport.Write(d.FileName,exportText,new UTF8Encoding(true));Notice(Loc.T("Mag.RouteExported"));}
         });
         var print=Action(Loc.T("Mag.Print"),()=>{
             if(currentReport==null)return;
@@ -203,7 +216,7 @@ public sealed class MagPlannerView : UserControl
         target.SelectionChanged+=(_,_)=>ClearExport();profile.SelectionChanged+=(_,_)=>ClearExport();full.Checked+=(_,_)=>ClearExport();full.Unchecked+=(_,_)=>ClearExport();
         right.Children.Add(output);
         var objective=root.Children[0];
-        var objectiveGrid=new Grid{MaxWidth=1000,Margin=new Thickness(12)};objectiveGrid.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});objectiveGrid.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+        var objectiveGrid=new Grid{MaxWidth=1000,Margin=new Thickness(6)};objectiveGrid.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});objectiveGrid.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
         objectiveGrid.ColumnDefinitions.Add(new ColumnDefinition());objectiveGrid.ColumnDefinitions.Add(new ColumnDefinition());
         var second=new StackPanel{Margin=new Thickness(16,0,0,0)};
         int pbStart=left.Children.IndexOf(pbPanel)-1;
@@ -283,20 +296,47 @@ public sealed class MagPlannerView : UserControl
         clearPB.Click+=(_,_)=>RefreshPBCoverage();
         RefreshPBCoverage();
         Page(2);
-        var backObjective=new Button{Content=Loc.T("Mag.Back"),Margin=new Thickness(0,0,12,0),Padding=new Thickness(14,7,14,7)};actions.Children.Insert(0,backObjective);backObjective.Click+=(_,_)=>{Page(2);RefreshPBCoverage();};stop.Visibility=Visibility.Collapsed;
-        cancel.Click+=(_,_)=>cts?.Cancel();Unloaded+=(_,_)=>cts?.Cancel();
-        run.Click+=async (_,_)=>{if(target.SelectedItem is not Choice choice)return;HideFeedback();bool free=anyMag.IsChecked==true;bool manual=advanced.IsChecked==true;var goal=new int[4];for(int i=0;manual&&i<4;i++)if(!int.TryParse(stats[i].Text,out goal[i])||goal[i]<0||goal[i]>MaxMagLevel){ShowFeedback(Loc.T("Mag.InvalidStats"));return;}if(manual&&(goal[0]<InitialMagLevel||goal.Sum()<(free?InitialMagLevel+1:RareEvolutionLevel)||goal.Sum()>MaxMagLevel)){ShowFeedback(free?Loc.T("Mag.MinimumDEF5TotalBetween6And"):Loc.T("Mag.MinimumDEF5TotalBetween100And"));return;}
-            int[] wanted=autoShown?Array.Empty<int>():pbChecks.Select((x,i)=>(x,i)).Where(z=>z.x.IsChecked==true).Select(z=>z.i).ToArray();ClearExport();bool allowTransfers=transfers.IsChecked==true;pbPanel.IsEnabled=false;transfers.IsEnabled=false;int orientation=profile.SelectedIndex; bool extend=full.IsChecked==true; if(free&&!manual)goal=MagRecipeSelection.FreeGoal(extend,orientation); int c=cls.SelectedIndex,s=sid.SelectedIndex;var chosenOwner=new MagPlanner.Character(c,s);cts=new CancellationTokenSource();var token=cts.Token;int[]? allowed=null;int mode=0;string supply=Loc.T("Mag.AllFeedingItemsAllowedCheckAvailabilityIn");run.IsEnabled=false;freeOwnerPanel.IsEnabled=false;anyMag.IsEnabled=false;target.IsEnabled=false;advanced.IsEnabled=false;options.IsEnabled=false;profile.IsEnabled=false;full.IsEnabled=false;cancel.IsEnabled=true;stop.IsEnabled=true;Page(3);backObjective.IsEnabled=false;stop.Visibility=Visibility.Visible;output.Items.Clear();status.Text=Loc.T("Mag.Searching");
+        var backObjective=new Button{Content=Loc.T("Mag.Back"),Margin=new Thickness(0,0,6,4),Padding=new Thickness(12,5,12,5)};actions.Children.Insert(0,backObjective);backObjective.Click+=(_,_)=>{Page(2);RefreshPBCoverage();};stop.Visibility=Visibility.Collapsed;
+        cancel.Click+=(_,_)=>cts?.Cancel();
+        run.Click+=async (_,_)=>{if(closed || cts!=null || target.SelectedItem is not Choice choice)return;HideFeedback();bool free=anyMag.IsChecked==true;bool manual=advanced.IsChecked==true;var goal=new int[4];for(int i=0;manual&&i<4;i++)if(!int.TryParse(stats[i].Text,out goal[i])||goal[i]<0||goal[i]>MaxMagLevel){ShowFeedback(Loc.T("Mag.InvalidStats"));return;}if(manual&&(goal[0]<InitialMagLevel||goal.Sum()<(free?InitialMagLevel+1:RareEvolutionLevel)||goal.Sum()>MaxMagLevel)){ShowFeedback(free?Loc.T("Mag.MinimumDEF5TotalBetween6And"):Loc.T("Mag.MinimumDEF5TotalBetween100And"));return;}
+            int[] wanted=autoShown?Array.Empty<int>():pbChecks.Select((x,i)=>(x,i)).Where(z=>z.x.IsChecked==true).Select(z=>z.i).ToArray();
+            bool allowTransfers=transfers.IsChecked==true;
+            int orientation=profile.SelectedIndex;
+            bool extend=full.IsChecked==true;
+            if(free&&!manual)goal=MagRecipeSelection.FreeGoal(extend,orientation);
+            int c=cls.SelectedIndex,s=sid.SelectedIndex;
+            var chosenOwner=new MagPlanner.Character(c,s);
+            int[]? allowed=null;
+            int mode=0;
+            string supply=Loc.T("Mag.AllFeedingItemsAllowedCheckAvailabilityIn");
             bool preferPrimary=_preferPrimary && !free && manual;
-            try{var pair=await Task.Run(()=>{
+            void RecordDiagnostic(string outcome, MagPlanner.Result? result=null, Exception? ex=null) =>
+                LocalDiagnostics.Record(() => LocalDiagnostics.Planner(choice.Id,free,manual,extend,orientation,goal,wanted,c,s,allowTransfers,preferPrimary,allowed,mode,outcome,result,ex));
+            var operation = session.Begin(Calculation.Planner);
+            if (operation == null) { ShowFeedback(Loc.T("Nav.Busy")); return; }
+            cts = operation;
+            var token = operation.Token;
+            try
+            {
+                ClearExport();
+                pbPanel.IsEnabled=transfers.IsEnabled=run.IsEnabled=freeOwnerPanel.IsEnabled=false;
+                anyMag.IsEnabled=target.IsEnabled=advanced.IsEnabled=options.IsEnabled=false;
+                profile.IsEnabled=full.IsEnabled=backObjective.IsEnabled=false;
+                cancel.IsEnabled=stop.IsEnabled=true;
+                Page(3);
+                stop.Visibility=Visibility.Visible;
+                output.Items.Clear();
+                status.Text=Loc.T("Mag.Searching");
+                var pair=await Task.Run(()=>{
                 var found=free?MagRecipeSelection.FindFree(catalog,tables,goal,wanted,chosenOwner,allowed,mode,token):preferPrimary?MagLateTransfer.Find(catalog,tables,choice.Id,goal,wanted,chosenOwner,allowTransfers,allowed,mode,token):manual?MagRecipeSelection.FindAdvanced(catalog,tables,choice.Id,goal,wanted,allowTransfers,allowed,mode,token):MagRecipeSelection.Find(catalog,tables,choice.Id,extend,orientation,wanted,allowTransfers,allowed,mode,token);
                 return free ? (MagRareTail.ImproveFree(found.Item1,found.Item2,catalog,tables,goal,wanted,allowed,mode,token),found.Item2)
                     : MagRareTail.ImproveRare(found.Item1,found.Item2,catalog,tables,choice.Id,wanted,chosenOwner,preferPrimary,allowTransfers,allowed,mode,token);
-            },token);var result=pair.Item1;var ch=pair.Item2;
+            },token);if(closed)return;var result=pair.Item1;var ch=pair.Item2;
             token.ThrowIfCancellationRequested();
             var finalState=result.Steps.LastOrDefault()?.State;
             bool exact=MagRouteAnalysis.Matches(result,ch,chosenOwner,choice.Id,free,manual,extend,goal,wanted);
             if(!exact){
+                RecordDiagnostic("no_exact_route",result);
                 ClearExport();output.Items.Clear();status.Text="";
                 string message=manual||free?Loc.T("Mag.NoExactRouteFoundSearchIsBounded"):Loc.T("Mag.NoPresetRouteMatchesTheseCriteriaThis");
                 if(wanted.Length>0)message+= "\n"+Loc.T("Mag.RequestedPhotonBlasts")+string.Join(", ",wanted.Select(p=>pbNames[p]));
@@ -333,24 +373,26 @@ public sealed class MagPlannerView : UserControl
             foreach(var item in shopping)report.AddShopping(item.Count+" × "+item.Name);
             var summary=new StackPanel();
             summary.Children.Add(new TextBlock{Text=finalName+" — Lv "+last.Level,Foreground=B("#54D5EC"),FontSize=23,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap});
-            summary.Children.Add(new TextBlock{Text=modeLabel,Foreground=B("#A3BBD0"),Margin=new Thickness(0,3,0,10),TextWrapping=TextWrapping.Wrap});
+            summary.Children.Add(new TextBlock{Text=modeLabel,Foreground=B("#A3BBD0"),Margin=new Thickness(0,2,0,5),TextWrapping=TextWrapping.Wrap});
             var finalStats=new System.Windows.Controls.Primitives.UniformGrid{Columns=4};
             for(int k=0;k<4;k++){
                 var cell=new StackPanel();cell.Children.Add(new TextBlock{Text=keys[k],Foreground=B(statColors[k])});cell.Children.Add(new TextBlock{Text=(last.Stats[k] / StatScale).ToString(),Foreground=B(statColors[k]),FontSize=22,FontWeight=FontWeights.SemiBold});
-                finalStats.Children.Add(new Border{Background=B("#101C2B"),CornerRadius=new CornerRadius(6),Margin=new Thickness(0,0,6,0),Padding=new Thickness(10,5,10,5),Child=cell});
+                finalStats.Children.Add(new Border{Background=B("#101C2B"),CornerRadius=new CornerRadius(6),Margin=new Thickness(k==0?0:3,0,k==3?0:3,0),Padding=new Thickness(9,4,9,4),Child=cell});
             }
             summary.Children.Add(finalStats);
+            summary.Children.Add(new TextBlock{Text=Loc.T("Mag.TransferModelNotice"),Foreground=B("#EBC886"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,6,0,3)});
+            summary.Children.Add(new TextBlock{Text=Loc.F("Mag.StartSyncModelNotice", InitialMagSynchro),Foreground=B("#EBC886"),TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(0,0,0,3)});
             if(lateNote!=null)summary.Children.Add(new TextBlock{Text=lateNote,Foreground=B(lateRoute?"#48E2B3":"#FFC43D"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,4)});
-            summary.Children.Add(new TextBlock{Text="Photon Blasts : "+PbText(finalPB),Foreground=B("#54D5EC"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,9,0,4)});
+            summary.Children.Add(new TextBlock{Text="Photon Blasts : "+PbText(finalPB),Foreground=B("#54D5EC"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,5,0,3)});
             summary.Children.Add(new TextBlock{Text=result.Steps.Length+Loc.T("Mag.Items")+transferCount+Loc.T("Mag.TransferS")+switches+Loc.T("Mag.ItemChangeS"),Foreground=Brushes.White,TextWrapping=TextWrapping.Wrap});
             summary.Children.Add(new TextBlock{Text=cost,Foreground=B("#A3BBD0"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,3,0,0)});
             summary.Children.Add(new TextBlock{Text=(!manual&&!free?Loc.T("Mag.PresetRouteVerifiedBySimulator"):Loc.T("Mag.RouteFound")+result.Examined+Loc.T("Mag.Trials")),Foreground=B("#A3BBD0"),FontSize=11,Margin=new Thickness(0,3,0,0),TextWrapping=TextWrapping.Wrap});
             summary.Children.Add(new TextBlock{Text=supply,Foreground=B("#A3BBD0"),TextWrapping=TextWrapping.Wrap,FontSize=11,Margin=new Thickness(0,3,0,0)});
-            output.Items.Add(new Border{Background=B("#152233"),CornerRadius=new CornerRadius(8),Padding=new Thickness(14),Margin=new Thickness(0,0,0,8),Child=summary});
+            output.Items.Add(new Border{Background=B("#152233"),CornerRadius=new CornerRadius(8),Padding=new Thickness(10),Margin=new Thickness(0,0,0,6),Child=summary});
             var shopPanel=new StackPanel();shopPanel.Children.Add(new TextBlock{Text=Loc.T("Mag.ShoppingList"),Foreground=B("#54D5EC"),FontSize=16,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,6)});
-            var shopItems=new WrapPanel();foreach(var item in shopping)shopItems.Children.Add(new Border{Background=B("#203348"),CornerRadius=new CornerRadius(5),Padding=new Thickness(9,5,9,5),Margin=new Thickness(0,0,5,5),Child=new TextBlock{Text=item.Count+" × "+item.Name,Foreground=Brushes.White}});
-            shopPanel.Children.Add(shopItems);output.Items.Add(new Border{Background=B("#152233"),CornerRadius=new CornerRadius(8),Padding=new Thickness(12),Margin=new Thickness(0,0,0,6),Child=shopPanel});
-            output.Items.Add(new TextBlock{Text=Loc.T("Mag.RouteSteps"),FontSize=17,FontWeight=FontWeights.SemiBold,Foreground=B("#54D5EC"),Margin=new Thickness(0,8,0,4)});
+            var shopItems=new WrapPanel();foreach(var item in shopping)shopItems.Children.Add(new Border{Background=B("#203348"),CornerRadius=new CornerRadius(5),Padding=new Thickness(8,4,8,4),Margin=new Thickness(0,0,5,3),Child=new TextBlock{Text=item.Count+" × "+item.Name,Foreground=Brushes.White}});
+            shopPanel.Children.Add(shopItems);output.Items.Add(new Border{Background=B("#152233"),CornerRadius=new CornerRadius(8),Padding=new Thickness(9),Margin=new Thickness(0,0,0,5),Child=shopPanel});
+            output.Items.Add(new TextBlock{Text=Loc.T("Mag.RouteSteps"),FontSize=17,FontWeight=FontWeights.SemiBold,Foreground=B("#54D5EC"),Margin=new Thickness(0,5,0,3)});
             int cursor=0,stepNumber=0;
             while(cursor<result.Steps.Length){
                 int j=cursor;
@@ -362,7 +404,7 @@ public sealed class MagPlannerView : UserControl
                     string ownerText;
                     if(cursor>0){var previous=result.Steps[cursor-1].Feeder??ch;header.Inlines.Add(new Run(Loc.T("Mag.TRANSFER")){Foreground=B("#E5B65A")});AddCharacter(previous);header.Inlines.Add(new Run(" → "));ownerText=Loc.T("Mag.TRANSFER2")+"Lv "+before.Level+" | "+OwnerName(previous)+" → "+OwnerName(feeder);}
                     else{header.Inlines.Add(new Run(Loc.T("Mag.Character")));ownerText=Loc.T("Mag.Character")+OwnerName(feeder);}
-                    AddCharacter(feeder);if(cursor>0)header.Inlines.Add(new Run("  · Lv "+before.Level){Foreground=B("#E5B65A")});output.Items.Add(new Border{Background=B("#203348"),CornerRadius=new CornerRadius(6),Padding=new Thickness(10),Margin=new Thickness(0,8,0,4),Child=header});report.AddNotice(ownerText);
+                    AddCharacter(feeder);if(cursor>0)header.Inlines.Add(new Run("  · Lv "+before.Level){Foreground=B("#E5B65A")});output.Items.Add(new Border{Background=B("#203348"),CornerRadius=new CornerRadius(6),Padding=new Thickness(8),Margin=new Thickness(0,5,0,3),Child=header});report.AddNotice(ownerText);
                 }
                 // Merge identical consecutive items; preserve real owner changes and the rare-evolution boundary.
                 // Evolution milestones inside a run are shown as checkpoints, not separate feeding steps.
@@ -387,31 +429,56 @@ public sealed class MagPlannerView : UserControl
                 string title=$"{stepNumber:00}. {levelLabel} | {foodLabel}";
                 string details=formLabel+" | "+StatLine(m)+(gained.Length>0?" | PB: "+string.Join(", ",gained):"");
                 report.AddStep(title,details,checkpoints);
-                var card=new Grid();card.ColumnDefinitions.Add(new(){Width=new GridLength(36)});card.ColumnDefinitions.Add(new(){Width=new GridLength(150)});card.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});card.ColumnDefinitions.Add(new(){Width=new GridLength(164)});
+                var card=new Grid();card.ColumnDefinitions.Add(new(){Width=new GridLength(30)});card.ColumnDefinitions.Add(new(){Width=new GridLength(150)});card.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});card.ColumnDefinitions.Add(new(){Width=new GridLength(164)});
                 var number=new TextBlock{Text=stepNumber.ToString("00"),Foreground=B("#A3BBD0"),FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center};card.Children.Add(number);
                 var level=new StackPanel();level.Children.Add(new TextBlock{Text=levelLabel,Foreground=B("#54D5EC"),FontSize=14});level.Children.Add(new TextBlock{Text=formLabel,Foreground=Brushes.White,TextWrapping=TextWrapping.Wrap});if(gained.Length>0)level.Children.Add(new TextBlock{Text="PB: "+string.Join(", ",gained),Foreground=B("#54D5EC"),TextWrapping=TextWrapping.Wrap});Grid.SetColumn(level,1);card.Children.Add(level);
                 var foodText=new TextBlock{Text=foodLabel,Foreground=Brushes.White,FontSize=14,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(8,0,8,0)};Grid.SetColumn(foodText,2);card.Children.Add(foodText);
                 var line=new System.Windows.Controls.Primitives.UniformGrid{Columns=2,VerticalAlignment=VerticalAlignment.Center};for(int k=0;k<4;k++)line.Children.Add(new TextBlock{Text=$"{keys[k]} {m.Stats[k] / StatScale}",Foreground=B(statColors[k])});Grid.SetColumn(line,3);card.Children.Add(line);
                 var stepPanel=new StackPanel();stepPanel.Children.Add(card);
                 if(checkpoints.Count>0){
-                    var points=new StackPanel{Margin=new Thickness(36,8,0,0)};
+                    var points=new StackPanel{Margin=new Thickness(30,4,0,0)};
                     points.Children.Add(new TextBlock{Text=Loc.T("Mag.Checkpoints"),Foreground=B("#A3BBD0"),FontWeight=FontWeights.SemiBold,FontSize=11});
                     foreach(var checkpoint in checkpoints)points.Children.Add(new TextBlock{Text=checkpoint,Foreground=B("#54D5EC"),FontSize=11,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,3,0,0)});
                     stepPanel.Children.Add(points);
                 }
-                output.Items.Add(new Border{Background=B(stepNumber%2==0?"#162637":"#152233"),CornerRadius=new CornerRadius(6),Padding=new Thickness(10),Margin=new Thickness(0,2,0,2),Child=stepPanel});
+                output.Items.Add(new Border{Background=B(stepNumber%2==0?"#162637":"#152233"),CornerRadius=new CornerRadius(6),Padding=new Thickness(8,6,8,6),Margin=new Thickness(0,2,0,2),Child=stepPanel});
                 if(!MagRouteAnalysis.IsPermanentRare(before.Form)&&MagRouteAnalysis.IsPermanentRare(m.Form)&&m.Level>=RareEvolutionLevel){
                     string freeTitle=Loc.T("Mag.RareEvolutionObtainedAnyCharacter");
                     string freeNote=lateRoute && feeder!=chosenOwner ? Loc.F("Mag.ReturnToPrimary",OwnerName(chosenOwner)) : Loc.T("Mag.AnyClassAndSectionIDCanNow");
                     var freePanel=new StackPanel();freePanel.Children.Add(new TextBlock{Text=freeTitle,Foreground=B("#48E2B3"),FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap});freePanel.Children.Add(new TextBlock{Text=freeNote,Foreground=B("#A3BBD0"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,0)});
-                    output.Items.Add(new Border{Background=B("#203348"),CornerRadius=new CornerRadius(6),Padding=new Thickness(10),Margin=new Thickness(0,8,0,4),Child=freePanel});report.AddNotice(freeTitle+" — "+freeNote);
+                    output.Items.Add(new Border{Background=B("#203348"),CornerRadius=new CornerRadius(6),Padding=new Thickness(8),Margin=new Thickness(0,5,0,3),Child=freePanel});report.AddNotice(freeTitle+" — "+freeNote);
                 }
                 cursor=j+1;
             }
             currentReport=report;exportText=report.ToText();copy.IsEnabled=save.IsEnabled=print.IsEnabled=true;
             if(output.Items.Count>0)output.ScrollIntoView(output.Items[0]);
+            RecordDiagnostic("success",result);
             }
-            catch(OperationCanceledException){ClearExport();output.Items.Clear();ShowFeedback(Loc.T("Mag.SearchCancelled"));}catch(Exception ex){ClearExport();output.Items.Clear();ShowFeedback(Loc.T("Mag.SearchError")+ex.Message);}finally{cts.Dispose();cts=null;run.IsEnabled=true;freeOwnerPanel.IsEnabled=true;anyMag.IsEnabled=true;target.IsEnabled=true;advanced.IsEnabled=true;options.IsEnabled=true;profile.IsEnabled=true;full.IsEnabled=true;cancel.IsEnabled=false;stop.IsEnabled=false;pbPanel.IsEnabled=true;transfers.IsEnabled=true;backObjective.IsEnabled=true;stop.Visibility=Visibility.Collapsed;}
+            catch(OperationCanceledException)
+            {
+                if(closed)return;
+                RecordDiagnostic("cancelled");
+                ClearExport(); output.Items.Clear(); ShowFeedback(Loc.T("Mag.SearchCancelled"));
+            }
+            catch(Exception ex)
+            {
+                if(closed)return;
+                RecordDiagnostic("error",ex:ex);
+                ClearExport(); output.Items.Clear(); ShowFeedback(Loc.T("Mag.SearchError")+ex.Message);
+            }
+            finally
+            {
+                cts=null;
+                session.Finish(operation);
+                if(!closed)
+                {
+                    pbPanel.IsEnabled=transfers.IsEnabled=run.IsEnabled=freeOwnerPanel.IsEnabled=true;
+                    anyMag.IsEnabled=target.IsEnabled=advanced.IsEnabled=options.IsEnabled=true;
+                    profile.IsEnabled=full.IsEnabled=backObjective.IsEnabled=true;
+                    cancel.IsEnabled=stop.IsEnabled=false;
+                    stop.Visibility=Visibility.Collapsed;
+                }
+            }
         };
     }
 }
