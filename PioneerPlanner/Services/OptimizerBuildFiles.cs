@@ -30,7 +30,7 @@ internal static class OptimizerBuildFiles
             throw new InvalidDataException("Invalid or unsupported build file.");
         var c = f.Constraints;
         var p = c.Request.Profile;
-        if (p.Name is null || p.UnitIds is null || p.UnitIds.Any(id => id is null) ||
+        if (p.Name is null || p.UnitIds is null || p.UnitIds.Count > 4 || p.UnitIds.Any(id => id is null || (id.Length != 0 && !units.ContainsKey(id))) ||
             OptimizerSetup.Validate(c.Request) != OptimizerInputError.None || !Enum.IsDefined(c.Mode) ||
             c.Additional is null || !OptimizerMaterials.TryBudget(p,c.Additional,out _) ||
             !OptimizerMaterials.TryBudget(p,f.Additional,out _) || !OptimizerMags.IsValid(f.Mag) ||

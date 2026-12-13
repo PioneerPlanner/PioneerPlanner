@@ -1,13 +1,5 @@
-# Build instructions / Compilation
+# Build / Compilation
 
-This review snapshot is based on the locally tested V17.1.1 / public 0.2.0-alpha. All C# and XAML are unchanged. Only the project file's icon inclusion is conditional in this snapshot. No game data or binary project artwork is included. The full application requires the reference data, obtained/provided lawfully, in `PioneerPlanner/Data` (see DATA-SOURCES.md). Without it, the application and regression tests cannot run normally. Do not substitute arbitrary or incomplete data.
+This application source review snapshot is not a complete build: the original data files and binary icon are omitted. No game files or downloads are provided by this document. To build locally, the maintainer must supply the required resources from a lawful, compatible source, including Assets/PioneerPlanner.ico, and use the .NET 10 SDK with Windows desktop tooling. The internal project and tests are kept separately. The Windows portable package is a separate artifact.
 
-Windows x64, .NET 10 SDK, PowerShell at solution root:
-
-```powershell
-dotnet build .\PioneerPlanner\PioneerPlanner.csproj -c Release
-# Only after all required data is lawfully available:
-dotnet run --project .\PioneerPlanner\Tests\Regression\PioneerPlanner.Regression.csproj -c Release -- "$PWD\PioneerPlanner\Data"
-```
-
-Expected: 37 groups pass. This snapshot was not compiled on Windows. Before distributing a self-contained binary, confirm the applicable redistribution rights described in DATA-SOURCES.md.
+Cet instantané du code applicatif n'est pas compilable en l'état : les données et l'icône binaire sont absentes. Le responsable doit disposer de ressources compatibles et licitement accessibles, dont Assets/PioneerPlanner.ico, et du SDK .NET 10 avec les outils Windows Desktop. Le projet interne complet et les tests restent conservés séparément. Le paquet portable Windows est un artefact distinct.

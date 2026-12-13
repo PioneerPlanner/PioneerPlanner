@@ -24,6 +24,7 @@ namespace PioneerPlanner.Views
         private readonly List<SectionChoice> _sectionChoices;
         private readonly Character? _existingCharacter;
         public Character? CreatedCharacter { get; private set; }
+        internal Action<Character>? CommitEdit { get; set; }
         public CreateCharacterWindow() : this(null) { }
         public CreateCharacterWindow(Character? character)
         {
@@ -91,6 +92,8 @@ namespace PioneerPlanner.Views
             character.SectionId = sectionChoice.Name;
             character.Level = level;
             character.IsOnline = OnlineInput.IsChecked == true;
+            try { CommitEdit?.Invoke(character); }
+            catch (Exception ex) { MessageBox.Show(this, Loc.T("L036") + ex.Message); return; }
             CreatedCharacter = character;
             DialogResult = true;
         }

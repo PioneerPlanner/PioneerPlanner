@@ -1,108 +1,81 @@
-![PioneerPlanner](banner.png)
-
-![Version](https://img.shields.io/badge/Version-0.2.0--alpha-0891b2)
+![Version](https://img.shields.io/badge/Version-0.3.0--beta-0891b2)
 ![Windows](https://img.shields.io/badge/Windows-x64-0078D6)
 ![Languages](https://img.shields.io/badge/Languages-English%20%2F%20French-blue)
 ![Price](https://img.shields.io/badge/Price-Free-green)
 ![Source](https://img.shields.io/badge/Source-Available-66528C)
 
-# PioneerPlanner
+# PioneerPlanner v0.3.0-beta
 
-**Current release:** [v0.2.0-alpha](https://github.com/PioneerPlanner/PioneerPlanner/releases/tag/v0.2.0-alpha) — Windows x64 pre-release. The public application source snapshot is available separately. See [BUILD.md](BUILD.md) and [DATA-SOURCES.md](DATA-SOURCES.md).
+Free, independent Windows x64 planner for **Phantasy Star Online Episode I & II on GameCube**. Offline, no account, no ads. Not affiliated with or endorsed by SEGA, Sonic Team or Nintendo.
 
-A free, unofficial Windows character planner for **Phantasy Star Online Episode I & II on GameCube**. Plan your characters, track materials, simulate MAG feeding and find builds suited to your goals. The application works offline and does not modify the game or its saves.
+## What's new since v0.2.0-alpha
 
-[Download PioneerPlanner v0.2.0-alpha](https://github.com/PioneerPlanner/PioneerPlanner/releases/tag/v0.2.0-alpha) · [Report a bug](https://github.com/PioneerPlanner/PioneerPlanner/issues) · [Français](#français)
-
-### Game version and data sources
-
-PioneerPlanner is designed primarily for the original GameCube version of PSO Episode I & II, including its offline gameplay. Its reference data includes tables extracted from the GameCube game (notably character progression and enemy parameters), supplemented by calculated values and community technical references. It is not a Blue Burst planner. Xbox, PC and private-server-specific changes are not guaranteed to match the GameCube rules. Some values still require console verification. See [CREDITS.md](CREDITS.md) and [DATA-SOURCES.md](DATA-SOURCES.md) for provenance and redistribution limitations.
-
-## What's new in v0.2.0-alpha
-
-- **Character management:** all 12 classes, level progression, stat caps, material limits and inference, MAG and Unit stat bonuses, local saves, search and sorting.
-- **MAG manager:** browse forms, evolutions, feeding tables and Photon Blasts; simulate individual or batch feeds, selected MAG cell evolutions and saved MAGs.
-- **MAG planner:** 1,962 reference routes with automated replay checks; search for custom stat distributions, specified Photon Blasts and rare forms, with owner transfers when needed and allowed. Exact routes are verified against the simulator; an unsuccessful bounded search does not mean a route is impossible.
-- **Automatic character optimizer:** plan materials, MAG stats and Units for new or existing characters, preserve consumed materials, select priorities and locked resources, compare up to four builds, save and export builds, and associate a target build with a character.
-- **Interface:** redesigned home dashboard, dedicated character roster, English and French. The first launch follows the Windows UI language (French or English fallback); users can change it in Settings.
+- Item, equipment and monster encyclopedias, with cross-links and combination references.
+- Drop chart across all ten Section IDs; 5,629 distinct local drop references.
+- Global collection of 332 referenced item identities, with acquisition marks and farming goals.
+- Global farming goals panel with all sources, Section ID filter and progression or probability sorting.
+- Revised navigation and responsive character sheets, English/French UI.
+- Version 2 local backups include collection and farming goals; older V1 backups preserve the current collection.
+- Improved validation of saves, exports and recovery; existing character, optimizer and MAG features retained.
 
 ## Screenshots
 
-### Character optimizer
-![Automatic build recommendation](screenshots/optimizer-result.png)
+### Drop chart
 
-### MAG feeding simulator
-![MAG simulator](screenshots/mag-simulator.png)
+![Drop chart across ten Section IDs](screenshots/beta-0.3.0/drop-chart.webp)
 
-### Command center
-![Home dashboard](screenshots/home.png)
+### Item encyclopedia
 
-[See all 12 screenshots](screenshots/README.md).
+![Item encyclopedia](screenshots/beta-0.3.0/item-encyclopedia.webp)
 
-## Source and transparency
+### Farming objectives
 
-PioneerPlanner is independently designed and developed with assistance from ChatGPT (OpenAI), as detailed in [CREDITS.md](CREDITS.md).
+![Farming objectives](screenshots/beta-0.3.0/farming-objectives.webp)
 
-PioneerPlanner uses a [source-available license](LICENSE.txt), not an open-source license. You can inspect, compile and modify the covered code for personal non-commercial use, subject to the license and third-party rights. The source review snapshot omits game data and artwork pending redistribution review; it is not a complete runnable build. See [DATA-SOURCES.md](DATA-SOURCES.md) and [BUILD.md](BUILD.md).
+[View all nine screenshots / Voir les neuf captures](screenshots/beta-0.3.0/README.md).
 
-Character saves and preferences are local. The application is designed for offline use and does not require an account. No network or telemetry implementation was identified in the preliminary source inspection; this is not a security certification of a compiled binary.
+## Installation and updates
 
-## Installation
+Use the Windows x64 portable binary ZIP from [Releases](https://github.com/PioneerPlanner/PioneerPlanner/releases) once available. Extract the entire archive, keeping Data and supplied DLLs beside PioneerPlanner.exe. No SDK is needed for the self-contained binary. Back up `%LOCALAPPDATA%\PioneerPlanner` and separate MAG/build exports before updating; installations on the same Windows account share local player data. Do not assume the previous alpha reads V2 backups.
 
-Download the [Windows x64 release ZIP](https://github.com/PioneerPlanner/PioneerPlanner/releases/tag/v0.2.0-alpha), extract **the entire archive** into a folder, then run `PioneerPlanner.exe`. Keep the `Data` directory beside the executable. The portable self-contained release includes the required .NET runtime. No game installation or online account is required to use the planner.
+### Windows SmartScreen
 
-Your character saves and language preference are stored locally under `%LOCALAPPDATA%\PioneerPlanner`. Back up that folder before upgrading; do not delete it if you want to keep your characters. Keep copies of any exported build or MAG files as well.
+The portable executable is not digitally signed. Windows may show a SmartScreen warning. Use only the official GitHub release, compare the SHA-256 checksum provided for the download, and do not disable Windows security protections. If the file cannot be verified or the warning differs from the expected unknown-publisher warning, do not run it.
 
-## Alpha limitations
+## Beta limitations
 
-- Some progression data, especially intermediate natural ATA values, may still need verification against the console game.
-- The optimizer and the route search use bounded/heuristic methods: they do not guarantee a globally optimal build or a route for every requested target.
-- Weapon and armor stats, special Unit effects and +/- variants are not fully simulated.
-- The MAG simulator includes cell evolutions; the route planner does not yet plan cell use.
-- Item encyclopedia, drop tables, bestiary, shops and Tekker are not yet available in the interface. Server-specific features such as SCHTserv's The Mag Farm are not implemented.
+The model targets GameCube, not private-server-specific rules or Blue Burst. Drop rates use local tables and DAR where available for the Normal mode branch; boxes and some boss references remain raw or uncertain. The collection includes uncertain references. MAG transfer rounding and some console progression values remain unconfirmed. Searches are bounded and do not guarantee global optimality. Weapon/armor effects are not fully simulated in character calculations. Techniques, shops, Tekker and per-character inventory are planned, not implemented in this version.
 
-## Feedback and roadmap
-
-Feedback and reproducible bug reports are welcome. Include the application version, class, Section ID, level, target stats and steps to reproduce when relevant. The next development phase focuses on the item encyclopedia, drop tables and bestiary, then shops, Tekker and farming goals.
-
-See [CHANGELOG.md](CHANGELOG.md), [CREDITS.md](CREDITS.md) and [LICENSE.txt](LICENSE.txt).
-
-PioneerPlanner is an independent fan project, not affiliated with or endorsed by SEGA or Sonic Team. Phantasy Star Online and original game resources belong to their respective rights holders.
+Source is made available under [LICENSE.txt](LICENSE.txt), not an open-source license. A source snapshot without Data and binary artwork is not a complete runnable build. See [DATA-SOURCES.md](DATA-SOURCES.md), [CREDITS.md](CREDITS.md), [CHANGELOG.md](CHANGELOG.md) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Third-party rights are separate. Report reproducible problems via [GitHub Issues](https://github.com/PioneerPlanner/PioneerPlanner/issues), without private saves or personal details.
 
 ---
 
 ## Français
 
-**Version actuelle :** [v0.2.0-alpha](https://github.com/PioneerPlanner/PioneerPlanner/releases/tag/v0.2.0-alpha) — préversion Windows 64 bits. Le code applicatif est consultable séparément.
+PioneerPlanner est un utilitaire communautaire gratuit, indépendant et hors ligne pour **Phantasy Star Online Episode I & II sur GameCube**, sous Windows x64. Sans compte ni publicité. Il n'est ni affilié ni approuvé par SEGA, Sonic Team ou Nintendo.
 
-PioneerPlanner est conçu et développé de manière indépendante avec l’assistance de ChatGPT (OpenAI), comme indiqué dans les [crédits](CREDITS.md).
+### Nouveautés depuis la v0.2.0-alpha
 
-Le code est proposé sous une [licence à code source accessible](LICENSE.txt), et non une licence open source. La consultation, la compilation et les modifications personnelles non commerciales sont autorisées dans les limites de cette licence. Le dossier de revue ne contient pas les données du jeu ni les illustrations binaires en attente de vérification des droits. Il ne constitue pas une distribution exécutable complète. Les sauvegardes et préférences sont locales. Voir les [12 captures](screenshots/README.md), les [provenance des données](DATA-SOURCES.md) et les [instructions de compilation](BUILD.md).
+- Encyclopédies des objets, équipements et monstres, avec liens croisés et combinaisons.
+- Matrice de drop pour les dix Section IDs : 5 629 références locales distinctes.
+- Collection globale de 332 identifiants référencés, suivi des acquisitions et des objectifs.
+- Panneau de farm regroupant toutes les sources, filtre Section ID, tri par progression ou taux.
+- Navigation et fiches personnages adaptatives, interface FR/EN.
+- Sauvegardes locales V2 incluant collection et objectifs ; les archives V1 préservent la collection courante.
+- Sécurisation des sauvegardes, exports et récupérations ; les fonctions précédentes restent disponibles.
 
-PioneerPlanner est un outil gratuit et non officiel pour **Phantasy Star Online Episode I & II sur GameCube**, disponible sous Windows et utilisable hors ligne. Il ne modifie ni le jeu ni ses sauvegardes.
+### Installation et mise à jour
 
-### Version du jeu et provenance des données
+Télécharger le ZIP Windows x64 depuis les [Releases](https://github.com/PioneerPlanner/PioneerPlanner/releases) lorsque disponible. Extraire intégralement le dossier et lancer PioneerPlanner.exe, sans déplacer Data ni les DLL. Le binaire autonome ne nécessite pas de SDK. Avant une mise à jour, sauvegarder `%LOCALAPPDATA%\PioneerPlanner` et les exports MAG/build séparés. Les installations d'un même compte Windows partagent les données du joueur. L'ancienne alpha ne prend pas nécessairement en charge les sauvegardes V2.
 
-PioneerPlanner est conçu principalement pour la version GameCube originale de PSO Episode I & II, notamment pour le jeu hors ligne. Ses données de référence comprennent des tables extraites du jeu GameCube (notamment la progression des personnages et les paramètres des monstres), complétées par des valeurs calculées et des références techniques communautaires. Il n'est pas conçu pour Blue Burst. Les règles propres aux versions Xbox, PC et aux serveurs privés peuvent différer ; leur compatibilité n'est pas garantie. Certaines valeurs restent à vérifier sur console. Voir les [crédits](CREDITS.md) et la [provenance des ressources](DATA-SOURCES.md).
+### Windows SmartScreen
 
-### Nouveautés de la v0.2.0-alpha
+L’exécutable portable n’est pas signé numériquement. Windows peut afficher un avertissement SmartScreen. Utiliser uniquement la release GitHub officielle, comparer l’empreinte SHA-256 fournie pour le téléchargement et ne pas désactiver les protections de Windows. Si le fichier ne peut pas être vérifié ou si le message est différent de l’avertissement attendu concernant un éditeur inconnu, ne pas l’exécuter.
 
-- Gestion des 12 classes : progression, plafonds, matériaux, MAG, Units, sauvegarde locale, recherche et tri.
-- Gestionnaire de MAGs : formes, évolutions, tables de nourrissage, Photon Blasts, simulation et certaines évolutions par cellule.
-- Planificateur de MAGs : 1 962 recettes de référence contrôlées par rejeu automatisé, recherche de répartitions personnalisées, formes rares et transferts autorisés.
-- Optimiseur automatique : matériaux, MAG et Units, prise en compte des ressources consommées, priorités et contraintes, comparaison de quatre builds, sauvegarde, export et suivi d'un objectif.
-- Nouvelle page d'accueil, liste de personnages indépendante, interface française et anglaise. La langue de Windows est détectée au premier lancement ; l'anglais est utilisé si elle n'est pas prise en charge. La langue reste modifiable dans les paramètres.
+[Voir les captures de la bêta](screenshots/beta-0.3.0/README.md).
 
-### Installation et sauvegardes
+### Limites de la bêta
 
-[Télécharger la v0.2.0-alpha pour Windows 64 bits](https://github.com/PioneerPlanner/PioneerPlanner/releases/tag/v0.2.0-alpha), extraire intégralement le ZIP et lancer `PioneerPlanner.exe`. Laisser le dossier `Data` à côté de l'exécutable. La distribution autonome embarque le runtime .NET nécessaire.
+Le modèle vise GameCube, pas Blue Burst ou les modifications propres aux serveurs privés. Les taux utilisent les données locales et les DAR disponibles pour la branche de mode Normal ; les caisses et certaines sources de boss restent brutes ou incertaines. La collection comprend ces sources. L'arrondi des transferts de MAGs et certaines valeurs de progression restent à confirmer sur console. Les recherches sont bornées et ne garantissent pas un optimum global. Les effets des armes et armures ne sont pas entièrement simulés. Les techniques, boutiques, Tekker et inventaires individuels restent prévus pour la suite.
 
-Avant une mise à jour, sauvegarder `%LOCALAPPDATA%\PioneerPlanner` et ses fichiers de builds/MAGs exportés. Ne pas supprimer ce dossier pour conserver les personnages et préférences.
-
-### Limites et suite du projet
-
-La version reste en Alpha. Certaines données de progression (notamment l'ATA naturel intermédiaire) doivent encore être vérifiées sur console. L'optimiseur et le planificateur utilisent des recherches limitées : ni l'optimum global ni la découverte de tous les parcours possibles ne sont garantis. Les armes, armures et effets spéciaux d'Units ne sont pas entièrement pris en charge. La planification des cellules de MAG et The Mag Farm ne sont pas intégrés. Les encyclopédies d'objets, drops, bestiaire, boutiques, Tekker et objectifs de farm sont prévus pour la suite.
-
-Les [signalements de bugs et suggestions](https://github.com/PioneerPlanner/PioneerPlanner/issues) sont les bienvenus. Voir aussi les [crédits](CREDITS.md) et les [conditions d'utilisation](LICENSE.txt).
-
-PioneerPlanner est indépendant de SEGA et Sonic Team. Les ressources originales du jeu appartiennent à leurs ayants droit.
+Le code est consultable sous [licence à code source accessible](LICENSE.txt), et non open source. Le lot source sans données ni illustrations binaires n'est pas une distribution exécutable complète. Voir [DATA-SOURCES.md](DATA-SOURCES.md), [CREDITS.md](CREDITS.md), [CHANGELOG.md](CHANGELOG.md) et [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Les droits tiers restent distincts. Signaler les bugs reproductibles via [GitHub Issues](https://github.com/PioneerPlanner/PioneerPlanner/issues), sans données privées.

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using PioneerPlanner.Models;
+using PioneerPlanner.Localization;
 using static PioneerPlanner.Services.GameConstants;
 
 namespace PioneerPlanner.Services;
@@ -10,18 +11,24 @@ namespace PioneerPlanner.Services;
 /// <summary>JSON persistence and validation, independent of WPF dialogs.</summary>
 internal static class MagSaveService
 {
+    internal const long MaxBytes = 32L * 1024 * 1024;
     private static readonly JsonSerializerOptions SaveOptions = new()
     {
         IncludeFields = true,
         WriteIndented = true
     };
 
-    internal static void Write(string path, SavedMag save) =>
-        File.WriteAllText(path, JsonSerializer.Serialize(save, SaveOptions));
+    internal static void Write(string path, SavedMag save)
+    {
+        var json = JsonSerializer.Serialize(save, SaveOptions);
+        if (System.Text.Encoding.UTF8.GetByteCount(json) > MaxBytes)
+            throw new InvalidDataException(Loc.T("Mag.SaveTooLarge"));
+        SafeUserExport.Write(path, json);
+    }
 
     internal static SavedMag Read(string path, JsonElement catalog, string invalidMessage)
     {
-        var save = JsonSerializer.Deserialize<SavedMag>(File.ReadAllText(path), SaveOptions);
+        var save = JsonSerializer.Deserialize<SavedMag>(StrictSaveText.Read(path, MaxBytes, invalidMessage), SaveOptions);
         if (save == null || save.Version != 1 || !ValidState(save.State, catalog) ||
             save.Undo == null || save.History == null || save.Undo.Length != save.History.Length ||
             !save.Undo.All(s => ValidState(s, catalog)) || save.History.Any(x => x == null) ||

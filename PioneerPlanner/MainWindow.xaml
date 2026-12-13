@@ -29,27 +29,6 @@
  <Style x:Key="Muted" TargetType="TextBlock"><Setter Property="Foreground" Value="#9CB5CB"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="FontSize" Value="12"/></Style>
  <Style x:Key="Metric" TargetType="TextBlock"><Setter Property="Foreground" Value="#5DE0F5"/><Setter Property="FontSize" Value="30"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,5,0,0"/></Style>
  <Style x:Key="PageAction" TargetType="Button" BasedOn="{StaticResource CharacterAction}"><Setter Property="Height" Value="35"/><Setter Property="Margin" Value="0"/><Setter Property="MinWidth" Value="0"/><Setter Property="FontSize" Value="13"/></Style>
- <Style x:Key="RosterSearchField" TargetType="TextBox">
-  <Setter Property="Background" Value="#101E2E"/>
-  <Setter Property="Foreground" Value="#EAF4FF"/>
-  <Setter Property="CaretBrush" Value="#63D8F0"/>
-  <Setter Property="SelectionBrush" Value="#31536B"/>
-  <Setter Property="BorderBrush" Value="#304B63"/>
-  <Setter Property="BorderThickness" Value="1"/>
-  <Setter Property="FontSize" Value="14"/>
-  <Setter Property="Padding" Value="10,0"/>
-  <Setter Property="VerticalContentAlignment" Value="Center"/>
-  <Setter Property="TextWrapping" Value="NoWrap"/>
-  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
-   <Border x:Name="SearchShell" CornerRadius="7" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-    <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"/>
-   </Border>
-   <ControlTemplate.Triggers>
-    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="SearchShell" Property="BorderBrush" Value="#63D8F0"/></Trigger>
-    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="SearchShell" Property="Opacity" Value="0.45"/></Trigger>
-   </ControlTemplate.Triggers>
-  </ControlTemplate></Setter.Value></Setter>
- </Style>
  </Window.Resources>
  <Grid>
   <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -62,16 +41,20 @@
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,12"><Button Content="{DynamicResource L001}" Click="Settings_Click" Height="36" Margin="8,2"/><TextBlock x:Name="VersionLabel" Text="" Foreground="#718CA6" FontSize="11" Margin="16,8,0,0"/></StackPanel>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
-     <TextBlock Text="{DynamicResource L002}" Foreground="#718CA6" FontSize="11" Margin="16,0,0,7"/>
      <Button x:Name="HomeNav" Content="{DynamicResource L003}" Click="Home_Click" Height="38" Margin="8,2" Padding="12,0" Background="#20465C" Foreground="#5DE0F5"/>
+     <TextBlock Text="{DynamicResource Home.Tools}" Foreground="#9CB5CB" FontSize="12" FontWeight="SemiBold" Margin="16,16,0,5"/>
      <Button x:Name="CharactersNav" Content="{DynamicResource L004}" Click="Characters_Click" Height="38" Margin="8,2" Padding="12,0"/>
-     <Button Content="{DynamicResource L005}" IsEnabled="False" Height="38" Margin="8,2" Padding="12,0" FontSize="13"/>
-     <Button Content="{DynamicResource L006}" IsEnabled="False" Height="38" Margin="8,2" Padding="12,0"/>
-     <Button Content="{DynamicResource L007}" IsEnabled="False" Height="38" Margin="8,2" Padding="12,0"/>
-     <Button Content="{DynamicResource L008}" Click="Mags_Click" Height="38" Margin="8,2" Padding="12,0"/>
-     <Button Content="{DynamicResource Optimizer.Navigation}" Click="Optimizer_Click" Height="38" Margin="8,2" Padding="12,0"/>
-     <Button Content="Tekker" IsEnabled="False" Height="38" Margin="8,2" Padding="12,0"/>
-     <Button Content="{DynamicResource L009}" IsEnabled="False" Height="38" Margin="8,2" Padding="12,0"/>
+     <Button x:Name="SheetNav" Visibility="Collapsed" Click="Sheet_Click" Height="34" Margin="14,2,8,2" Padding="10,0" HorizontalContentAlignment="Stretch">
+      <TextBlock x:Name="SheetLabel" TextTrimming="CharacterEllipsis"/>
+     </Button>
+     <Button x:Name="OptimizerNav" Content="{DynamicResource Optimizer.Navigation}" Click="Optimizer_Click" Height="38" Margin="8,2" Padding="12,0"/>
+     <Button x:Name="MagsNav" Content="{DynamicResource L008}" Click="Mags_Click" Height="38" Margin="8,2" Padding="12,0"/>
+     <TextBlock Text="{DynamicResource Home.Library}" Foreground="#9CB5CB" FontSize="12" FontWeight="SemiBold" Margin="16,16,0,5"/>
+     <Button x:Name="ItemsNav" Content="{DynamicResource Items.Nav}" Click="Items_Click" Height="38" Margin="8,2" Padding="12,0"/>
+     <Button x:Name="EnemiesNav" Content="{DynamicResource Enemies.Nav}" Click="Enemies_Click" Height="38" Margin="8,2" Padding="12,0"/>
+     <TextBlock Text="{DynamicResource Farm.Group}" Foreground="#9CB5CB" FontSize="12" FontWeight="SemiBold" Margin="16,16,0,5"/>
+     <Button x:Name="DropsNav" Content="{DynamicResource Farm.Nav}" Click="Drops_Click" Height="38" Margin="8,2" Padding="12,0"/>
+     <Button x:Name="RunningNav" Visibility="Collapsed" Click="Running_Click" Margin="8,4" Padding="10,6" Height="Auto" Foreground="#63D8F0"><TextBlock x:Name="RunningLabel" TextWrapping="Wrap"/></Button>
     </StackPanel></ScrollViewer>
    </DockPanel>
   </Border>
@@ -96,23 +79,30 @@
       <Border Style="{StaticResource DashboardCard}"><StackPanel><TextBlock Text="{DynamicResource Optimizer.Navigation}" Style="{StaticResource SectionTitle}"/><TextBlock Text="{DynamicResource Home.OptimizerHint}" Style="{StaticResource Muted}" Margin="0,6,0,10"/><Button Content="{DynamicResource Home.OpenOptimizer}" Click="Optimizer_Click" Style="{StaticResource PageAction}" HorizontalAlignment="Left"/></StackPanel></Border>
       <Border Style="{StaticResource DashboardCard}"><StackPanel><TextBlock Text="{DynamicResource L008}" Style="{StaticResource SectionTitle}"/><TextBlock Text="{DynamicResource Home.MagsHint}" Style="{StaticResource Muted}" Margin="0,6,0,10"/><Button Content="{DynamicResource Home.OpenMags}" Click="Mags_Click" Style="{StaticResource PageAction}" HorizontalAlignment="Left"/></StackPanel></Border>
      </UniformGrid>
-     <Border Style="{StaticResource DashboardCard}" Margin="0,4,10,0"><StackPanel>
-      <TextBlock Text="{DynamicResource Home.Library}" Style="{StaticResource SectionTitle}"/>
-      <Grid Margin="0,8,0,4"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-       <StackPanel Orientation="Horizontal"><TextBlock x:Name="ItemCount" Text="--" Foreground="#63D8F0" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource L013}" Style="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel>
-       <StackPanel Grid.Column="1" Orientation="Horizontal"><TextBlock x:Name="EnemyCount" Text="--" Foreground="#63D8F0" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource L014}" Style="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel>
-      </Grid>
-      <TextBlock Text="{DynamicResource Home.LibraryHint}" Style="{StaticResource Muted}"/>
-     </StackPanel></Border>
+     <TextBlock Text="{DynamicResource Home.Library}" Style="{StaticResource SectionTitle}" Margin="0,5,0,10"/>
+     <Border Style="{StaticResource DashboardCard}">
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Content="{DynamicResource Items.Open}" Click="Items_Click" Style="{StaticResource PageAction}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+       <StackPanel>
+        <TextBlock Text="{DynamicResource Items.Nav}" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Text="{DynamicResource Home.LibraryHint}" Style="{StaticResource Muted}" Margin="0,5,0,0"/>
+       </StackPanel>
+      </DockPanel>
+     </Border>
+     <Border Style="{StaticResource DashboardCard}"><DockPanel><Button DockPanel.Dock="Right" Content="{DynamicResource Enemies.Open}" Click="Enemies_Click" Style="{StaticResource PageAction}" VerticalAlignment="Center"/><StackPanel><TextBlock Text="{DynamicResource Enemies.Title}" Style="{StaticResource SectionTitle}"/><TextBlock Text="{DynamicResource Enemies.Intro}" Style="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel></DockPanel></Border>
     </StackPanel>
-    <StackPanel x:Name="CharactersPage" Visibility="Collapsed">
+   </Grid>
+  </ScrollViewer>
+  <ScrollViewer x:Name="RosterScroll" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <Grid Margin="24,20,14,20">
+    <StackPanel x:Name="CharactersPage">
      <Grid Margin="0,0,10,12"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <StackPanel><TextBlock Text="{DynamicResource L004}" Style="{StaticResource PageTitle}"/><TextBlock Text="{DynamicResource Roster.Intro}" Style="{StaticResource Muted}" Margin="0,5,8,0"/></StackPanel>
       <Button Grid.Column="1" Content="{DynamicResource L020}" Click="CreateCharacter_Click" Style="{StaticResource PageAction}" Background="#24536C" VerticalAlignment="Center"/>
      </Grid>
      <Border Style="{StaticResource DashboardCard}" Padding="12"><StackPanel>
       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.7*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-       <StackPanel Margin="0,0,8,0"><TextBlock Text="{DynamicResource Roster.Search}" Style="{StaticResource Muted}" Margin="0,0,0,5"/><TextBox x:Name="CharacterSearch" Style="{StaticResource RosterSearchField}" Height="34" TextChanged="Filter_Changed"/></StackPanel>
+       <StackPanel Margin="0,0,8,0"><TextBlock Text="{DynamicResource Roster.Search}" Style="{StaticResource Muted}" Margin="0,0,0,5"/><TextBox x:Name="CharacterSearch" Style="{StaticResource PioneerSearchField}" Height="34" TextChanged="Filter_Changed"/></StackPanel>
        <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="{DynamicResource L024}" Style="{StaticResource Muted}" Margin="0,0,0,5"/><ComboBox x:Name="ClassFilter" Height="34" SelectionChanged="Filter_Changed" SelectedIndex="0"><ComboBoxItem Content="{DynamicResource Roster.AllClasses}"/></ComboBox></StackPanel>
        <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource Roster.Sort}" Style="{StaticResource Muted}" Margin="0,0,0,5"/><ComboBox x:Name="SortFilter" Height="34" SelectionChanged="Filter_Changed" SelectedIndex="0"><ComboBoxItem Content="{DynamicResource Roster.NameOrder}"/><ComboBoxItem Content="{DynamicResource Roster.LevelDesc}"/><ComboBoxItem Content="{DynamicResource Roster.LevelAsc}"/><ComboBoxItem Content="{DynamicResource Roster.Recent}"/></ComboBox></StackPanel>
       </Grid>
@@ -145,5 +135,11 @@
     </StackPanel>
    </Grid>
   </ScrollViewer>
+  <Grid x:Name="ToolsHost" Grid.Column="1" Visibility="Collapsed"/>
+  <!-- Keep the virtualized list outside the vertically unbounded dashboard ScrollViewer. -->
+  <ContentControl x:Name="ItemsHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"
+                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+  <ContentControl x:Name="EnemiesHost" Grid.Column="1" Visibility="Collapsed" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+  <ContentControl x:Name="DropsHost" Grid.Column="1" Visibility="Collapsed" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
  </Grid>
 </Window>

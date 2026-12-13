@@ -19,9 +19,10 @@ internal sealed class OptimizerComparison
     internal IReadOnlyList<ComparedBuild> Entries => _entries.AsReadOnly();
 
     internal static bool SameRequest(OptimizerRequest a, OptimizerRequest b) =>
-        a.TargetLevel == b.TargetLevel &&
-        (a.Profile with { UnitIds = b.Profile.UnitIds }) == b.Profile &&
-        a.Profile.UnitIds.SequenceEqual(b.Profile.UnitIds);
+        a.TargetLevel == b.TargetLevel && SameProfile(a.Profile, b.Profile);
+
+    internal static bool SameProfile(OptimizerProfile a, OptimizerProfile b) =>
+        (a with { UnitIds = b.UnitIds }) == b && a.UnitIds.SequenceEqual(b.UnitIds);
 
     internal static ComparedBuild Capture(OptimizerConstraints c, OptimizerBuild build,
         IEnumerable<string> priorities, JsonElement classes)

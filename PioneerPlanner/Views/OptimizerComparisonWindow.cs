@@ -141,7 +141,7 @@ internal sealed class OptimizerComparisonWindow : Window
             var transfers=new CheckBox { Content=Loc.T("Mag.AllowTransfers"), IsChecked=true, Foreground=Paint("#EAF4FF"), Margin=new Thickness(0,0,0,4) };
             if(e.Build.RequiredMagForm.HasValue) stack.Children.Add(transfers);
             var btn=new Button { Content=Loc.T("Optimizer.PlanMag"), IsEnabled=OptimizerMags.CanPlanNew(e.Constraints,e.Build.Mag) };
-            btn.Click+=(_,_)=>{ try { var m=e.Build.Mag; var owner=e.Constraints.Request.Profile; var window=new MagEncyclopediaWindow { Owner=this }; window.PrepareOptimizerRoute(owner.ClassName,owner.SectionId,new[]{m.Def,m.Pow,m.Dex,m.Mind},e.Build.RequiredMagForm,transfers.IsChecked==true); window.ShowDialog(); } catch(Exception ex){ MessageBox.Show(this,Loc.T("L100")+ex.Message); } };
+            btn.Click+=(_,_)=>{ try { var m=e.Build.Mag; var owner=e.Constraints.Request.Profile; if (((MainWindow)Owner).OpenRoute(this,owner.ClassName,owner.SectionId,new[]{m.Def,m.Pow,m.Dex,m.Mind},e.Build.RequiredMagForm,transfers.IsChecked==true)) Close(); } catch(Exception ex){ MessageBox.Show(this,Loc.T("L100")+ex.Message); } };
             stack.Children.Add(btn); return stack;
         });
         _content.Children.Add(table);

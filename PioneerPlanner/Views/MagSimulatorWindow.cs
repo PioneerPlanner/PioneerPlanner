@@ -19,6 +19,7 @@ public sealed class MagSimulatorWindow : UserControl
     readonly ComboBox form=new(), cls=new(), section=new();
     readonly CheckBox exact=new();
     readonly StackPanel setup=new(), dashboard=new();
+    readonly System.Windows.Controls.Primitives.UniformGrid statCards=new(){Columns=2,Rows=2,Margin=new Thickness(0,6,0,4)};
     readonly TextBlock[] statNumbers=new TextBlock[4]; readonly ProgressBar[] statBars=new ProgressBar[4];
     readonly TextBlock headline=new(), details=new(), blasts=new(), changes=new();
     bool editing; int savedClass,savedSection;
@@ -28,7 +29,7 @@ public sealed class MagSimulatorWindow : UserControl
     bool Female=>cls.SelectedIndex%4==1||cls.SelectedIndex%4==3;
     readonly string[] foodQuantities=Enumerable.Repeat("1",GameConstants.FoodIds.Length).ToArray();
     readonly TextBox[] levels=new TextBox[4]; readonly Slider[] bars=new Slider[4]; readonly TextBlock[] values=new TextBlock[4];
-    readonly TextBox iq=new(){Text="0"}, sync=new(){Text="20"};
+    readonly TextBox iq=new(){Text="0"}, sync=new(){Text=InitialMagSynchro.ToString()};
     readonly ComboBox[] pb=new ComboBox[3];
     readonly TextBlock summary=new(), status=new(); readonly StackPanel foods=new(); readonly StackPanel history=new(){Background=B("#142234")};
     readonly ScrollViewer historyScroll=new(){VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,CanContentScroll=false};
@@ -65,6 +66,8 @@ public sealed class MagSimulatorWindow : UserControl
         left.Children.Add(setup);left.Children.Add(dashboard);dashboard.Visibility=Visibility.Collapsed;
         setup.Children.Add(Text(Loc.T("Mag.ConfigureMag"),22));
         setup.Children.Add(Text(Loc.T("Mag.ChooseItsFormAndOwner"),12));
+        var startNotice=Text(Loc.F("Mag.StartSyncModelNotice", InitialMagSynchro),12);startNotice.Foreground=B("#EBC886");setup.Children.Add(startNotice);
+        var transferNotice=Text(Loc.T("Mag.TransferModelNotice"),12);transferNotice.Foreground=B("#EBC886");setup.Children.Add(transferNotice);
         form.DisplayMemberPath="Name";for(int i=0;i<66;i++)form.Items.Add(new Choice(i,GetItemName(Mag(i))));form.SelectedIndex=0;Field(setup,Loc.T("Mag.Form"),form);
         var a=setup;var b=setup;
         foreach(var s in classes)cls.Items.Add(s);cls.SelectedIndex=0;Field(a,Loc.T("L024"),cls);
@@ -80,15 +83,27 @@ public sealed class MagSimulatorWindow : UserControl
         previewBlast.Foreground=B("#54D5EC");previewBlast.Margin=new Thickness(0,8,0,4);setup.Children.Add(previewBlast);setup.Children.Add(previewIcons);
         var pbPanel=new StackPanel();advanced.Header=Loc.T("Mag.ExistingPhotonBlastsOptional");advanced.Foreground=Brushes.White;advanced.Content=pbPanel;setup.Children.Add(advanced);
         for(int i=0;i<3;i++){pb[i]=new ComboBox();pb[i].Items.Add(Loc.T("Mag.None"));foreach(var n in names)pb[i].Items.Add(n);pb[i].SelectedIndex=0;Field(pbPanel,$"PB {i+1}",pb[i]);}
-        var actions=new WrapPanel();actions.Children.Add(newMagButton=Button(Loc.T("Mag.NewMag"),()=>{requiredLevel=0;form.IsEnabled=true;exact.IsEnabled=true;UpdateAllocation();form.SelectedIndex=0;for(int i=0;i<4;i++){levels[i].Text=i==0?"5":"0";bars[i].Value=0;}iq.Text="0";sync.Text="20";foreach(var p in pb)p.SelectedIndex=0;exact.IsChecked=true;editing=false;Start();}));precise.Children.Add(startButton=Button(Loc.T("Mag.StartSimulation"),Start));actions.Children.Add(Button(Loc.T("Mag.Back2"),()=>{if(active){requiredLevel=0;form.IsEnabled=true;exact.IsEnabled=true;UpdateAllocation();cls.SelectedIndex=savedClass;section.SelectedIndex=savedSection;ShowDashboard();}}));actions.Children.Add(Button(Loc.T("Mag.LoadMag"),LoadMag));setup.Children.Add(actions);summary.Foreground=Brushes.White;summary.FontSize=14;summary.TextWrapping=TextWrapping.Wrap;dashboard.Children.Add(activeIcons);dashboard.Children.Add(headline);headline.FontSize=24;headline.Foreground=B("#54D5EC");dashboard.Children.Add(details);details.Foreground=Brushes.White;
-        for(int i=0;i<4;i++){var card=new StackPanel{Margin=new Thickness(0,3,0,3)};var row=new DockPanel();var label=Text(keys[i],15);label.Foreground=B(colors[i]);DockPanel.SetDock(label,Dock.Left);row.Children.Add(label);statNumbers[i]=Text("",20);statNumbers[i].TextAlignment=TextAlignment.Right;row.Children.Add(statNumbers[i]);card.Children.Add(row);statBars[i]=new ProgressBar{Minimum=0,Maximum=100,Height=12,Foreground=B(colors[i]),Background=B("#29394B")};card.Children.Add(statBars[i]);dashboard.Children.Add(new Border{Background=B("#152233"),CornerRadius=new CornerRadius(7),Padding=new Thickness(8,3,8,5),Child=card});}
+        var actions=new WrapPanel();actions.Children.Add(newMagButton=Button(Loc.T("Mag.NewMag"),()=>{requiredLevel=0;form.IsEnabled=true;exact.IsEnabled=true;UpdateAllocation();form.SelectedIndex=0;for(int i=0;i<4;i++){levels[i].Text=i==0?"5":"0";bars[i].Value=0;}iq.Text="0";sync.Text=InitialMagSynchro.ToString();foreach(var p in pb)p.SelectedIndex=0;exact.IsChecked=true;editing=false;Start();}));precise.Children.Add(startButton=Button(Loc.T("Mag.StartSimulation"),Start));actions.Children.Add(Button(Loc.T("Mag.Back2"),()=>{if(active){requiredLevel=0;form.IsEnabled=true;exact.IsEnabled=true;UpdateAllocation();cls.SelectedIndex=savedClass;section.SelectedIndex=savedSection;ShowDashboard();}}));actions.Children.Add(Button(Loc.T("Mag.LoadMag"),LoadMag));setup.Children.Add(actions);summary.Foreground=Brushes.White;summary.FontSize=14;summary.TextWrapping=TextWrapping.Wrap;dashboard.Children.Add(activeIcons);dashboard.Children.Add(headline);headline.FontSize=24;headline.Foreground=B("#54D5EC");dashboard.Children.Add(details);details.Foreground=Brushes.White;
+        for(int i=0;i<4;i++)
+        {
+            var card=new StackPanel();
+            var label=Text(keys[i],15);label.Foreground=B(colors[i]);label.FontWeight=FontWeights.SemiBold;card.Children.Add(label);
+            statNumbers[i]=Text("",20);statNumbers[i].TextAlignment=TextAlignment.Left;card.Children.Add(statNumbers[i]);
+            statBars[i]=new ProgressBar{Minimum=0,Maximum=100,Height=10,Foreground=B(colors[i]),Background=B("#29394B"),Margin=new Thickness(0,2,0,0)};
+            card.Children.Add(statBars[i]);
+            statCards.Children.Add(new Border{Background=B("#152233"),CornerRadius=new CornerRadius(7),Padding=new Thickness(8,4,8,6),Margin=new Thickness(i%2==0?0:3,2,i%2==0?3:0,2),Child=card});
+        }
+        dashboard.Children.Add(statCards);
+        var gaugeNotice=Text(Loc.T("Mag.TransferModelNotice"),12);gaugeNotice.Foreground=B("#EBC886");dashboard.Children.Add(gaugeNotice);
         blasts.Foreground=Brushes.White;blasts.TextWrapping=TextWrapping.Wrap;changes.Foreground=B("#65E0B1");changes.TextWrapping=TextWrapping.Wrap;dashboard.Children.Add(changes);dashboard.Children.Add(summary);
-        var controls=new StackPanel{Margin=new Thickness(0,5,0,5)};
+        var controls=new StackPanel{Margin=new Thickness(0,4,0,4)};
         Button ActionButton(string text,Action action)
         {
             var button=Button(text,action);
-            button.Height=32;
+            button.ClearValue(FrameworkElement.HeightProperty);
+            button.MinHeight=30;
             button.Margin=new Thickness(2,2,2,2);
+            button.Padding=new Thickness(6,4,6,4);
             button.HorizontalAlignment=HorizontalAlignment.Stretch;
             button.FontSize=12;
             return button;
@@ -103,15 +118,16 @@ public sealed class MagSimulatorWindow : UserControl
         ActionRow(ActionButton(Loc.T("Mag.Save"),SaveMag),ActionButton(Loc.T("Mag.Load"),LoadMag));
         dashboard.Children.Add(controls);
         status.Foreground=B("#E5B86A");status.FontSize=11;status.TextWrapping=TextWrapping.Wrap;dashboard.Children.Add(status);
-        var heading=Text(Loc.T("Mag.Feeding"),19);DockPanel.SetDock(heading,Dock.Top);right.Children.Add(heading);DockPanel.SetDock(foods,Dock.Top);right.Children.Add(foods);historyHeading.Text=Loc.T("Mag.History");historyHeading.Foreground=Brushes.White;historyHeading.FontSize=16;DockPanel.SetDock(historyHeading,Dock.Top);right.Children.Add(historyHeading);historyScroll.Content=history;right.Children.Add(historyScroll);exact.IsChecked=false;UpdateAllocation();feedingPanel=right;form.SelectionChanged+=(_,_)=>{if(!loading){SetDefaultBlast();ShowPreview();}};SetDefaultBlast();ShowPreview();
+        var heading=Text(Loc.T("Mag.Feeding"),19);heading.FontWeight=FontWeights.SemiBold;heading.Margin=new Thickness(0,0,0,4);DockPanel.SetDock(heading,Dock.Top);right.Children.Add(heading);DockPanel.SetDock(foods,Dock.Top);right.Children.Add(foods);historyHeading.Text=Loc.T("Mag.History");historyHeading.Foreground=Brushes.White;historyHeading.FontSize=16;historyHeading.FontWeight=FontWeights.SemiBold;historyHeading.Margin=new Thickness(0,2,0,4);DockPanel.SetDock(historyHeading,Dock.Top);right.Children.Add(historyHeading);historyScroll.Content=history;right.Children.Add(historyScroll);exact.IsChecked=false;UpdateAllocation();feedingPanel=right;form.SelectionChanged+=(_,_)=>{if(!loading){SetDefaultBlast();ShowPreview();}};SetDefaultBlast();ShowPreview();
     }
+    internal bool HasSimulation => active;
     public bool PrepareFromEncyclopedia(int id,int level)
     {
-        if(active && MessageBox.Show(Loc.T("Mag.ConfigureAnotherMagTheCurrentSimulationWill"),"Pioneer Planner",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return false;
+        if(active && MessageBox.Show(Window.GetWindow(this),Loc.T("Mag.ConfigureAnotherMagTheCurrentSimulationWill"),"Pioneer Planner",MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)!=MessageBoxResult.Yes)return false;
         savedClass=cls.SelectedIndex;savedSection=section.SelectedIndex;editing=false;loading=true;
         requiredLevel=level;form.SelectedIndex=id;form.IsEnabled=false;exact.IsChecked=true;exact.IsEnabled=false;
         for(int i=0;i<4;i++){levels[i].Text=i==0?"5":"0";bars[i].Value=0;}
-        iq.Text="0";sync.Text="20";SetDefaultBlast();advanced.IsExpanded=false;
+        iq.Text="0";sync.Text=InitialMagSynchro.ToString();SetDefaultBlast();advanced.IsExpanded=false;
         setup.Visibility=Visibility.Visible;dashboard.Visibility=Visibility.Collapsed;loading=false;UpdateAllocation();ShowPreview();return true;
     }
     void UpdateAllocation()
