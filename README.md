@@ -5,6 +5,8 @@
 
 # PioneerPlanner v1.0.0
 
+[![Download PioneerPlanner v1.0.0 for Windows x64](https://img.shields.io/badge/Download-v1.0.0%20%7C%20Windows%20x64-0891b2?style=for-the-badge)](https://github.com/PioneerPlanner/PioneerPlanner/releases/download/v1.0.0/PioneerPlanner-v1.0.0-win-x64.zip)
+
 Free, independent Windows x64 planner for **Phantasy Star Online Episode I & II on GameCube**. Offline, no account, no ads. Not affiliated with or endorsed by SEGA, Sonic Team or Nintendo.
 
 **[Windows x64 downloads / Téléchargements](https://github.com/PioneerPlanner/PioneerPlanner/releases)**
@@ -20,6 +22,8 @@ The executable is unsigned and Windows SmartScreen may display a warning. Keep W
 Manage characters, optimize builds, track MAG feeding and farming objectives, and consult items, monsters, techniques, shops and drop tables. Damage simulations are estimates. Some progression values, bank rounding and drop rates remain unverified on console. Search results are not guaranteed to be globally optimal.
 
 ## Français
+
+**[Télécharger PioneerPlanner v1.0.0 — Windows x64 (ZIP)](https://github.com/PioneerPlanner/PioneerPlanner/releases/download/v1.0.0/PioneerPlanner-v1.0.0-win-x64.zip)**
 
 PioneerPlanner est un utilitaire communautaire gratuit, indépendant et hors ligne pour **Phantasy Star Online Episode I & II sur GameCube**, sous Windows x64. Sans compte ni publicité. Il n'est ni affilié ni approuvé par SEGA, Sonic Team ou Nintendo.
 
