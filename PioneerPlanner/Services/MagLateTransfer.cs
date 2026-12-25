@@ -18,7 +18,7 @@ internal static class MagLateTransfer
         int Param(int form, string key) => catalog.GetProperty($"02{form:X2}").GetProperty("parameters").GetProperty(key).GetInt32();
         var table = tables[Param(state.Form, "FeedTable")];
         void Apply(MagSimulator m, MagPlanner.Character ch) => m.Feed(table[food], ch.ClassIndex/4, ch.Section, ch.ClassIndex%2==1, f=>Param(f,"PhotonBlast"));
-        if (allowTransfer && state.Level == RareEvolutionLevel-1 && !MagRouteAnalysis.IsPermanentRare(state.Form))
+        if (allowTransfer && state.Level >= RareEvolutionLevel-4 && state.Level < RareEvolutionLevel && !MagRouteAnalysis.IsPermanentRare(state.Form))
         {
             var probe = state.Copy(); Apply(probe, owner);
             if (probe.Level == RareEvolutionLevel && probe.Form != target)
@@ -49,7 +49,7 @@ internal static class MagLateTransfer
         for (int i=0;i<run.Quantity;i++)
         {
             token.ThrowIfCancellationRequested();
-            if (steps.Count>=10000 || state.Level>=recipe.FinalStats.Sum()) return new(false,Array.Empty<MagPlanner.Step>(),steps.Count);
+            if (steps.Count>=10000) return new(false,Array.Empty<MagPlanner.Step>(),steps.Count);
             var feeder=Feed(state,run.Food,recipe.TargetForm,owner,transfers,catalog,tables);
             if (state.Stats.Where((v,k)=>v/StatScale>recipe.FinalStats[k]).Any() ||
                 (MagRouteAnalysis.IsPermanentRare(state.Form) && state.Form!=recipe.TargetForm) ||
@@ -68,7 +68,7 @@ internal static class MagLateTransfer
         bool rare=false;
         foreach(var step in result.Steps)
         {
-            if ((step.Feeder??owner)!=owner && (rare || before!=RareEvolutionLevel-1 || step.State.Level!=RareEvolutionLevel || step.State.Form!=target)) return false;
+            if ((step.Feeder??owner)!=owner && (rare || before>=RareEvolutionLevel || step.State.Level!=RareEvolutionLevel || step.State.Form!=target)) return false;
             if (!rare && step.State.Level>=RareEvolutionLevel && step.State.Form!=target) return false;
             rare |= step.State.Form==target;
             before=step.State.Level;
@@ -109,11 +109,20 @@ internal static class MagLateTransfer
             if(!prefixes.Any(p=>p.SequenceEqual(stats))) prefixes.Add(stats);
             if(prefixes.Count>=3) break;
         }
+        // The catalogue is a source of examples, not a feasibility test.
+        foreach (var prefix in MagPrefixSearch.Balanced(goal, target, owner, transfers))
+            if (!prefixes.Any(p => p.SequenceEqual(prefix))) prefixes.Add(prefix);
         foreach(var prefix in prefixes)
         {
             token.ThrowIfCancellationRequested();
             var head=MagFreePlanner.FindRarePrefix(catalog,tables,prefix,wanted,owner,target,transfers,allowed,token);
             examined+=head.Examined;
+            if (!UsesPrimary(head,owner,target) && MagEvolutionRules.Rare(owner.ClassIndex/4,owner.Section,owner.ClassIndex%2==1)==target &&
+                MagEvolutionRules.Balance(owner.Section,prefix)==0)
+            {
+                head = MagFreePlanner.DiversifiedFeeds(catalog,tables,prefix,wanted,owner,allowed,token,100000,mode);
+                examined += head.Examined;
+            }
             if(!UsesPrimary(head,owner,target)) continue;
             var last=head.Steps[^1].State;
             var tail=MagPlanner.Extend(last,goal,owner,catalog,tables,token,allowed,mode,100000);

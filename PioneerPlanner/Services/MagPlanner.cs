@@ -19,6 +19,12 @@ public static class MagPlanner
             throw new ArgumentException("Invalid target stats");
         int Param(int form, string key) => catalog.GetProperty($"02{form:X2}").GetProperty("parameters").GetProperty(key).GetInt32();
         var owner = new Character(category*4+(female?1:0), section);
+        token.ThrowIfCancellationRequested();
+        // A fixed feeder cannot obtain an Episode II rare at exactly 100
+        // without the correct class, sex and the 50/50 Section ID equation.
+        if (!transfers && target is >= FirstRareForm and <= LastRareForm && goal.Sum() == RareEvolutionLevel &&
+            (MagEvolutionRules.Rare(category,section,female) != target || MagEvolutionRules.Balance(section,goal) != 0))
+            return new(false,[],0);
         var requested = (wanted ?? Array.Empty<int>()).Distinct().ToArray();
         var start = new Node(new MagSimulator { Stats = GameConstants.InitialMagStats(), Synchro = GameConstants.InitialMagSynchro }, null, -1);
         bool Match(Node n) => (target<0 || n.State.Form == target) && n.State.Stats.Select(x => x / StatScale).SequenceEqual(goal) && (wanted == null || wanted.All(n.State.PB.Contains));
@@ -28,6 +34,9 @@ public static class MagPlanner
         bool Viable(MagSimulator s) => Missing(s) <= MaxPhotonBlasts-s.PB.Length && (s.Form<39 || Missing(s) == 0);
         string Group(Node n) => n.State.Form+":"+string.Join(",", n.State.PB.OrderBy(x => x));
         var transferOwners = Enumerable.Range(0, 6).SelectMany(id => new[] { 0, 1, 4, 5, 8, 9 }.Select(c => new Character(c, id))).Append(owner).Distinct().ToArray();
+        var localOwners = new[] { owner, new Character(0, section), new Character(4, section),
+            new Character(8, section), new Character(1, section), new Character(5, section), new Character(9, section) }.Distinct().ToArray();
+        var solo = new[] { owner };
         Result Finish(Node n, bool found, int count)
         {
             var steps = new List<Step>();
@@ -39,6 +48,17 @@ public static class MagPlanner
         var seen = new HashSet<string> { Key(start) };
         Node best = start;
         int examined = 0;
+        // A fixed-owner greedy pass can preserve low DEF when the beam discards
+        // alternating foods. Spend at most half the budget, then resume the beam.
+        if (target is >= FirstRareForm and <= LastRareForm && goal.Sum() == RareEvolutionLevel &&
+            limit >= RareEvolutionLevel && budget >= 10000 &&
+            MagEvolutionRules.Rare(category,section,female) == target && MagEvolutionRules.Balance(section,goal) == 0)
+        {
+            var alt = MagFreePlanner.DiversifiedFeeds(catalog,tables,goal,requested,owner,allowed,token,
+                Math.Min(budget / 2,100000),mode);
+            examined = alt.Examined;
+            if (alt.Found && alt.Steps.Length <= limit && alt.Steps[^1].State.Form == target) return alt;
+        }
         for (int depth = 0; depth <= limit && frontier.Count>0; depth++)
         {
             token.ThrowIfCancellationRequested();
@@ -62,14 +82,13 @@ public static class MagPlanner
                     // The simulator evaluates evolution after feeding, including feeds
                     // that do not change the integer level. Test representative owners.
                     var feeders = transfers && requested.Length>0 && evolutionWindow ? transferOwners :
-                    transfers && (n.State.Level is 9 or 34 or 49) ? new[] { owner, new Character(0, section), new Character(4, section), new Character(8, section), new Character(1, section), new Character(5, section), new Character(9, section) }.Distinct().ToArray() : new[] { owner };
+                        transfers && evolutionWindow ? localOwners : solo;
                     foreach (var feeder in feeders)
                     {
+                        if (examined >= budget) return new(false, Array.Empty<Step>(), examined);
                         var s = feeder == owner?probe:n.State.Copy();
                         if (feeder != owner) s.Feed(table[food], feeder.ClassIndex/4, feeder.Section, feeder.ClassIndex%2 == 1, f => Param(f, "PhotonBlast"));
                         examined++;
-                        if (examined >= budget)
-                            return new(false, Array.Empty<Step>(), examined);
                         if (s.Level>goal.Sum() || (target >= 0 && s.Form >= FirstRareForm && s.Form != target) || !Viable(s))
                             continue;
                         if (s.Stats.Where((x, i) => x / StatScale>goal[i]).Any())
@@ -296,14 +315,20 @@ public static class MagPlanner
                 {
                     if (allowed != null && !allowed.Contains(food))
                         continue;
+                    if (examined >= budget) return new(false, Array.Empty<Step>(), examined);
                     var s = n.State.Copy();
                     s.Feed(table[food], ch.ClassIndex/4, ch.Section, ch.ClassIndex%2 == 1, f => Param(f, "PhotonBlast"));
                     examined++;
-                    if (examined >= budget)
-                        return new(false, Array.Empty<Step>(), examined);
                     if (s.Form != initial.Form || s.Stats.Where((v, i) => v / StatScale>goal[i]).Any())
                         continue;
                     var key = string.Join(",", s.Stats)+":"+food;
+                    if (s.Stats.Select(v => v / StatScale).SequenceEqual(goal))
+                    {
+                        var steps = new List<Step> { new(food, s, ch) };
+                        for (var p = n; p.Parent != null; p = p.Parent) steps.Add(new(p.Food, p.State, p.Feeder));
+                        steps.Reverse();
+                        return new(true, steps.ToArray(), examined);
+                    }
                     if (seen.Add(key)) next.Add(new(s, n, food, n.Switches+(n.Food >= 0 && n.Food != food?1:0), ch, n.Cost+Prices[food]));
                 }
             }

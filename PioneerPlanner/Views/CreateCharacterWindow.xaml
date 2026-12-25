@@ -24,7 +24,7 @@
   </ScrollViewer>
   <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
    <Button Content="{DynamicResource L028}" Margin="0,0,10,0" IsCancel="True"/>
-   <Button x:Name="ConfirmButton" Content="{DynamicResource L029}" Background="#24536C" BorderBrush="{StaticResource PioneerAccent}" Click="CreateButton_Click" IsDefault="True"/>
+   <Button x:Name="ConfirmButton" Content="{DynamicResource L029}" Style="{StaticResource PioneerPrimary}" Click="CreateButton_Click" IsDefault="True"/>
   </StackPanel>
  </Grid>
 </Window>

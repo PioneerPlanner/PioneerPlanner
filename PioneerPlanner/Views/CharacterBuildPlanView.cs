@@ -26,8 +26,15 @@ internal static class CharacterBuildPlanView
     internal static void Render(MainWindow owner, Character character, StackPanel panel, StackPanel actions)
     {
         panel.Children.Clear(); actions.Children.Clear();
+        ComparedBuild? goal = null;
+        var prepare = new Button { Content = Loc.T("Sheet.Prepare"), Margin = new Thickness(0,0,10,0),
+            ToolTip = Loc.T("Sheet.PrepareHint") };
+        ActionIcon.Apply(prepare, "IconRun", "PioneerPrimary");
+        prepare.Click += (_,_) => owner.PrepareOptimizer(character,goal);
+        actions.Children.Add(prepare);
         if (string.IsNullOrEmpty(character.TargetBuild)) { panel.Children.Add(Text(Loc.T("TargetBuild.Empty"))); return; }
         var remove = new Button { Content=Loc.T("TargetBuild.Remove") };
+        ActionIcon.Apply(remove, "IconDelete", "PioneerDanger");
         remove.Click += (_,_) => {
             var expectedGoal = character.TargetBuild;
             if (MessageBox.Show(owner,Loc.T("TargetBuild.RemoveConfirm"),Loc.T("TargetBuild.Title"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
@@ -50,10 +57,34 @@ internal static class CharacterBuildPlanView
             if (!CharacterBuildPlan.MatchesCharacter(character,entry)) throw new InvalidDataException("Character identity changed.");
             var b=entry.Build; var c=entry.Constraints;
             panel.Children.Add(Text(Loc.F("TargetBuild.Level",c.Request.TargetLevel,Loc.T("Optimizer.Mode."+c.Mode)),"#63D8F0",19,true));
-            panel.Children.Add(Text(Loc.T("TargetBuild.Hint"),"#9CB5CB",12));
-            int[] actual=MaterialInference.Read(character), target=CharacterBuildPlan.TargetMaterials(entry);
-            if (CharacterBuildPlan.NeedsReview(character,entry))
-                panel.Children.Add(Text(Loc.T("TargetBuild.Changed"),"#FF9999",13,true));
+            var review = CharacterBuildPlan.Review(character,entry);
+            var actual = review.Actual;
+            var target = review.Target;
+            string[] names={"Power","Mind","Defense","Evade","Luck","HP","TP"};
+            bool stale = review.NeedsReview;
+            if (stale)
+            {
+                var reasons = new List<string>();
+                if (review.HasExcess)
+                    reasons.Add(Loc.F("Sheet.Over",string.Join(" · ",names.Select((name,i) =>
+                        actual[i] > target[i] ? $"{name} +{actual[i]-target[i]}" : null).Where(s => s != null))));
+                if (review.PastLevel) reasons.Add(Loc.F("Sheet.Level",character.Level,c.Request.TargetLevel));
+                if (review.MagChanged) reasons.Add(Loc.T("Sheet.Mag"));
+                if (review.CurrentBudget == null) reasons.Add(Loc.T("Sheet.InvalidBudget"));
+                var message = new StackPanel();
+                message.Children.Add(Text(Loc.T("Sheet.Review"),"#FFBD88",15,true));
+                message.Children.Add(Text(string.Join("  ",reasons),"#FFE3CF"));
+                panel.Children.Add(new Border { Background=Paint("#392C2A"), CornerRadius=new CornerRadius(8),
+                    Padding=new Thickness(9,5,9,5), Margin=new Thickness(0,4,6,6), Child=message });
+            }
+            else panel.Children.Add(Text(Loc.T("TargetBuild.Hint"),"#9CB5CB",12));
+            if (review.CurrentBudget is { } currentBudget)
+            {
+                string saved = Loc.F("Sheet.Budget",currentBudget.CommonUsed,currentBudget.CommonLimit,
+                    currentBudget.CommonRemaining,currentBudget.HpRemaining);
+                if (!MaterialInference.IsAndroid(character.ClassName)) saved += Loc.F("Sheet.Tp",currentBudget.TpRemaining);
+                panel.Children.Add(Text(saved,"#63D8F0",14,true));
+            }
             var split = new Grid();
             split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
             split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
@@ -69,15 +100,14 @@ internal static class CharacterBuildPlanView
                     var t=Text(values[i],color,12,row==0); Grid.SetRow(t,row);Grid.SetColumn(t,i);table.Children.Add(t);
                 }
             }
-            Row(Loc.T("TargetBuild.Material"),Loc.T("L072"),Loc.T("TargetBuild.Target"),Loc.T("TargetBuild.Remaining"));
-            string[] names={"Power","Mind","Defense","Evade","Luck","HP","TP"};
+            Row(Loc.T("TargetBuild.Material"),Loc.T("L072"),Loc.T("TargetBuild.Target"),Loc.T(stale ? "Sheet.Excess" : "TargetBuild.Remaining"));
             for(int i=0;i<7;i++) {
                 if(MaterialInference.IsAndroid(character.ClassName)&&(i==1||i==6)) continue;
-                int diff=target[i]-actual[i]; Row(names[i],actual[i].ToString(),target[i].ToString(),diff<0?"+"+(-diff)+" ("+Loc.T("TargetBuild.Excess")+")":diff.ToString());
+                int diff=target[i]-actual[i]; Row(names[i],actual[i].ToString(),target[i].ToString(),diff<0 ? "+"+(-diff) : review.ToUse(i)?.ToString() ?? "—");
             }
             material.Children.Add(table);
-            material.Children.Add(Text(Loc.F("Optimizer.ResultBudget",entry.Budget.CommonUsed,entry.Budget.CommonLimit,entry.Budget.CommonRemaining,entry.Budget.HpRemaining,entry.Budget.TpRemaining),"#9CB5CB",12));
-            var mag=Card(right,Loc.T("TargetBuild.MagTarget"));
+            if (!stale) material.Children.Add(Text(Loc.F("Optimizer.ResultBudget",entry.Budget.CommonUsed,entry.Budget.CommonLimit,entry.Budget.CommonRemaining,entry.Budget.HpRemaining,entry.Budget.TpRemaining),"#9CB5CB",12));
+            var mag=Card(right,Loc.T(stale ? "Sheet.OldMag" : "TargetBuild.MagTarget"));
             string[] rare={"Deva","Rati","Savitri","Rukmin","Pushan","Diwari","Sato","Bhima","Nidra"};
             if (b.RequiredMagForm is int form) mag.Children.Add(Text(rare[form-GameConstants.FirstRareForm],"#63D8F0",15,true));
             void MagRow(string label,int[] values) {
@@ -86,15 +116,14 @@ internal static class CharacterBuildPlanView
             }
             MagRow(Loc.T("TargetBuild.MagActual"),new[]{character.MagDef,character.MagPow,character.MagDex,character.MagMind});
             MagRow(Loc.T("TargetBuild.Target"),new[]{b.Mag.Def,b.Mag.Pow,b.Mag.Dex,b.Mag.Mind});
-            var equipment=Card(right,Loc.T("Optimizer.BuildUnits"));
+            var equipment=Card(right,Loc.T(stale ? "Sheet.OldUnits" : "Optimizer.BuildUnits"));
             var equipped=(character.UnitIds??Array.Empty<string>()).Where(x=>!string.IsNullOrEmpty(x)).ToList();
             foreach(var id in b.UnitSlots) {
                 if(string.IsNullOrEmpty(id)){equipment.Children.Add(Text(Loc.T("Optimizer.FreeSlot"),"#9CB5CB"));continue;}
-                bool found=equipped.Remove(id); equipment.Children.Add(Text(units[id].Name+" — "+Loc.T(found?"TargetBuild.Equipped":"TargetBuild.ToObtain"),found?"#65E0B1":"#EAF4FF"));
+                bool found=equipped.Remove(id); equipment.Children.Add(Text(units[id].Name+" — "+Loc.T(found?"TargetBuild.Equipped":stale?"Sheet.Missing":"TargetBuild.ToObtain"),found?"#65E0B1":"#EAF4FF"));
             }
 
-            var stats=Card(left,Loc.T("TargetBuild.GoalStats"));
-            stats.Children.Add(Text(Loc.T("TargetBuild.Hint"),"#9CB5CB",11));
+            var stats=Card(left,Loc.T(stale ? "Sheet.OldStats" : "TargetBuild.GoalStats"));
             var vitalReferences = CharacterVitalReferences.ForClass(classes, character.ClassName);
             bool android = MaterialInference.IsAndroid(character.ClassName);
             var projection = new Grid { Margin = new Thickness(0,4,0,0) };
@@ -123,7 +152,7 @@ internal static class CharacterBuildPlanView
                     Grid.SetRow(cell, row); Grid.SetColumn(cell, i); projection.Children.Add(cell);
                 }
             }
-            ProjectionRow(true, new[] { "Stat", Loc.T("L072"), Loc.T("Character.MaxReference"), Loc.T("Optimizer.Wasted") }, "#EAF4FF");
+            ProjectionRow(true, new[] { "Stat", Loc.T("Sheet.Projected"), Loc.T("Character.MaxReference"), Loc.T("Optimizer.Wasted") }, "#EAF4FF");
             foreach (var r in b.Rows)
             {
                 bool unavailable = android && (r.Stat == "MST" || r.Stat == "TP");
@@ -137,14 +166,15 @@ internal static class CharacterBuildPlanView
             stats.Children.Add(projection);
             stats.Children.Add(Text(Loc.T("Character.MaxHpTpInfo"),"#9CB5CB",11));
 
-            if (c.KeepMag) mag.Children.Add(Text(Loc.T("Optimizer.LockedRouteInfo"),"#9CB5CB",12));
-            if (OptimizerMags.CanPlanNew(c,b.Mag)) {
+            if (!stale && c.KeepMag) mag.Children.Add(Text(Loc.T("Optimizer.LockedRouteInfo"),"#9CB5CB",12));
+            if (!stale && OptimizerMags.CanPlanNew(c,b.Mag)) {
                 var transfers=new CheckBox{Content=Loc.T("Mag.AllowTransfers"),IsChecked=true,Foreground=Paint("#EAF4FF"),Margin=new Thickness(0,3,0,3)};
                 if(b.RequiredMagForm.HasValue)mag.Children.Add(transfers);
                 var route=new Button{Content=Loc.T("Optimizer.PlanMag"),Margin=new Thickness(0,4,0,0)};
                 route.Click+=(_,_)=>{try {owner.OpenRoute(owner,character.ClassName,character.SectionId,new[]{b.Mag.Def,b.Mag.Pow,b.Mag.Dex,b.Mag.Mind},b.RequiredMagForm,transfers.IsChecked==true);}catch(Exception ex){MessageBox.Show(owner,Loc.T("L100")+ex.Message);}};
                 mag.Children.Add(route);
             }
+            goal = entry;
         }
         catch(Exception ex) { panel.Children.Clear(); panel.Children.Add(Text(Loc.T("TargetBuild.Invalid"),"#FF9999")); panel.Children.Add(Text(ex.Message,"#9CB5CB",12)); }
     }

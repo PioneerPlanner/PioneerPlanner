@@ -1,6 +1,11 @@
 # Changelog / Historique
 
-## v0.3.0-beta — planned release / publication prévue
+## v1.0.0
+
+- FR — Accueil et navigation remaniés, suivi des Mags, boutiques, techniques et simulateur, illustrations, recherches de farm optimisées, sauvegardes renforcées et adaptation aux petits écrans.
+- EN — Updated dashboard and navigation, MAG tracking, shops, techniques and simulator, artwork, faster farming searches, stricter save validation and small-screen support.
+
+## v0.3.0-beta
 
 - Added item/equipment and monster encyclopedias, recipe links, contextual previews and navigation history.
 - Added drop matrices across ten Section IDs, local DAR reconstruction, uncertainty labels, global collection and farm objectives.
@@ -16,3 +21,4 @@
 - v0.1.0-alpha: initial character and material planner.
 
 Detailed historical notes remain in the previous GitHub tags and releases.
+

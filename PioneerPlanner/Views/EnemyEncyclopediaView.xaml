@@ -31,7 +31,7 @@
  </UserControl.Resources>
  <Grid Margin="18,16,16,16">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-  <StackPanel x:Name="BrowseHeader" Margin="0,0,0,14"><TextBlock Text="{DynamicResource Enemies.Title}" Foreground="#5DE0F5" FontSize="24" FontWeight="Bold"/><TextBlock Text="{DynamicResource Enemies.Intro}" Foreground="#9CB5CB" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+  <StackPanel x:Name="BrowseHeader" Margin="0,0,0,14"><TextBlock Text="{DynamicResource Enemies.Title}" Style="{StaticResource PioneerPageTitle}"/><TextBlock Text="{DynamicResource Enemies.Intro}" Foreground="#9CB5CB" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
   <Grid Grid.Row="1">
    <Grid.ColumnDefinitions><ColumnDefinition x:Name="ContextColumn" Width="0.55*" MinWidth="145"/><ColumnDefinition x:Name="ContextGap" Width="10"/><ColumnDefinition x:Name="ListColumn" Width="1*" MinWidth="135"/><ColumnDefinition x:Name="ListGap" Width="10"/><ColumnDefinition x:Name="DetailColumn" Width="1.7*" MinWidth="245"/></Grid.ColumnDefinitions>
    <Border x:Name="ContextCard" Style="{StaticResource Panel}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
@@ -46,7 +46,7 @@
    </StackPanel></ScrollViewer></Border>
    <GridSplitter x:Name="ContextSplitter" Grid.Column="1" Style="{StaticResource EncyclopediaColumnSplitter}"/>
    <Border x:Name="ListCard" Grid.Column="2" Style="{StaticResource Panel}"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-    <StackPanel><TextBlock Text="{DynamicResource Enemies.Nav}" Style="{StaticResource Heading}"/><TextBox x:Name="SearchBox" Style="{DynamicResource PioneerSearchField}" MinHeight="32" TextChanged="Search_Changed" ToolTip="{DynamicResource Enemies.Search}" Margin="0,0,0,6"/><TextBlock x:Name="CountLabel" Foreground="#9CB5CB" Margin="0,0,0,8" TextWrapping="Wrap"/></StackPanel>
+    <StackPanel><TextBlock Text="{DynamicResource Enemies.Nav}" Style="{StaticResource Heading}"/><DockPanel Margin="0,0,0,6"><Button DockPanel.Dock="Right" Style="{StaticResource PioneerSearchClear}" Content="{DynamicResource Items.Clear}" Click="ClearSearch_Click"/><TextBox x:Name="SearchBox" Style="{DynamicResource PioneerSearchField}" Height="35" TextChanged="Search_Changed" ToolTip="{DynamicResource Enemies.Search}" AutomationProperties.Name="{DynamicResource Enemies.Search}"/></DockPanel><TextBlock x:Name="CountLabel" Foreground="#9CB5CB" Margin="0,0,0,8" TextWrapping="Wrap"/></StackPanel>
     <ListBox x:Name="EnemyList" Grid.Row="1" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource EnemyRow}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Enemy_Changed" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizingWhenGrouping="True">
      <ListBox.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate>
       <Border Background="#20394A" CornerRadius="5" Padding="8,6" Margin="0,9,0,3">
@@ -64,8 +64,16 @@
    </Grid></Border>
    <GridSplitter x:Name="ListSplitter" Grid.Column="3" Style="{StaticResource EncyclopediaColumnSplitter}"/>
    <Border Grid.Column="4" Style="{StaticResource Panel}"><ScrollViewer x:Name="EnemyDetailsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+    <DockPanel>
+     <Button x:Name="PortraitButton" DockPanel.Dock="Right" Visibility="Collapsed" Click="OpenPortrait"
+             Margin="10,0,0,8" Padding="6" Background="#122033" BorderBrush="#314B64" Cursor="Hand">
+      <Image x:Name="Portrait" Width="132" Height="140" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+     </Button>
+     <StackPanel VerticalAlignment="Center">
     <TextBlock x:Name="DetailTitle" FontSize="22" Foreground="#5DE0F5" FontWeight="Bold" TextWrapping="Wrap"/>
     <TextBlock x:Name="DetailSubtitle" Foreground="#9CB5CB" TextWrapping="Wrap" Margin="0,4,0,14"/>
+     </StackPanel>
+    </DockPanel>
     <StackPanel x:Name="DetailBody">
      <TextBlock Text="{DynamicResource Enemies.Stats}" Style="{StaticResource Heading}"/>
      <UniformGrid x:Name="PrimaryStatsGrid" Columns="2" Margin="0,0,0,4"/>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Services/Mag*.cs" Exclude="../../Services/MagSaveService.cs;../../Services/MagCellFacts.cs" />
+    <Compile Include="../../Services/GameConstants.cs;../../Services/MaterialInference.cs" />
+    <Compile Include="../../Services/Optimizer*.cs" Exclude="../../Services/OptimizerBuildFiles.cs" />
+    <Compile Include="../../Models/Optimizer*.cs;../../Models/MagRecipe.cs;../../Models/Character.cs" />
+  </ItemGroup>
+</Project>

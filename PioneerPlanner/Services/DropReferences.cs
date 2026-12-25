@@ -16,6 +16,7 @@ internal sealed record DropReference(string ItemId, int Episode, string Difficul
     public string Context => $"{Loc.T("Drops.Episode")} {Episode} · {Loc.T("Drops.Difficulty." + Difficulty)} · {SectionId}";
     public string Source => SourceId.StartsWith("Box-", StringComparison.Ordinal)
         ? Loc.T("Drops.Box") + " — " + SourceId[4..] : EnemyName;
+    internal bool IsTechnical => EnemyCatalog.IsTechnicalSource(Episode, SourceId);
     public bool IsEnemySource => !SourceId.StartsWith("Box-", StringComparison.Ordinal);
     // A reference in the raw table does not establish that the boss actually drops it.
     // Keep this qualification scoped to the audited item/source pairs, not all bosses or items.
@@ -28,7 +29,7 @@ internal sealed record DropReference(string ItemId, int Episode, string Difficul
     // Only calculate a per-enemy probability when the local DAR is known and
     // the acquisition is not explicitly unconfirmed. Keep the raw table intact.
     internal (decimal Numerator, decimal Denominator)? CalculatedProbability =>
-        IsEnemySource && !IsAcquisitionUnconfirmed
+        IsEnemySource && !IsTechnical && !IsAcquisitionUnconfirmed
             ? DropPresentation.CalculateProbability(Fraction, LocalDar) : null;
     internal string FormatDisplayRate(bool french) => CalculatedProbability is { } p
         ? DropPresentation.FormatProbability(p.Numerator, p.Denominator, french)
@@ -140,6 +141,7 @@ internal sealed class DropReferences
     private readonly Dictionary<(string Source, int Episode, string Difficulty), IReadOnlyList<DropReference>> _byEnemy;
     internal bool Available { get; }
     internal int RawCount { get; }
+    internal IReadOnlyList<DropReference> TechnicalRows { get; }
     internal int Count { get; }
     internal int ItemCount => _byItem.Count;
     internal static DropReferences Empty { get; } = new(Array.Empty<DropReference>(), false);
@@ -147,7 +149,11 @@ internal sealed class DropReferences
     {
         var all = rows.ToArray();
         RawCount = all.Length;
-        var unique = all.Distinct().ToArray();
+        // Filter by source identity, never by item, name, or fraction. Both
+        // player indexes feed the encyclopedia, collection and farm matrix.
+        var distinct = all.Distinct().ToArray();
+        TechnicalRows = Array.AsReadOnly(distinct.Where(r => r.IsTechnical).ToArray());
+        var unique = distinct.Where(r => !r.IsTechnical).ToArray();
         Count = unique.Length;
         Available = available;
         _byEnemy = unique.Where(x => !x.SourceId.StartsWith("Box-", StringComparison.Ordinal))

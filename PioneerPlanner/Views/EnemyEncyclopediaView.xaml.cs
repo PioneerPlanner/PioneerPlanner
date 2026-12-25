@@ -35,6 +35,7 @@ public partial class EnemyEncyclopediaView : UserControl
         _navigableItems = items == null ? new HashSet<string>(StringComparer.Ordinal)
             : new EncyclopediaBrowser(items, false).Search(null, ItemSection.All).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
         InitializeComponent();
+        ReferenceSearchShortcut.Attach(this, SearchBox);
         RefreshLanguage();
     }
 
@@ -56,6 +57,23 @@ public partial class EnemyEncyclopediaView : UserControl
     }
 
     internal int CurrentModeIndex => Math.Max(0, ModeFilter.SelectedIndex);
+    private void OpenPortrait(object sender, RoutedEventArgs args)
+    {
+        if (Portrait.Source == null) return;
+        var picture = new Image { Source = Portrait.Source, Stretch = Stretch.Uniform, Margin = new Thickness(18) };
+        RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
+        var popup = new Window
+        {
+            Owner = Window.GetWindow(this), Title = DetailTitle.Text,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Width = Math.Min(650, SystemParameters.WorkArea.Width * .85),
+            Height = Math.Min(730, SystemParameters.WorkArea.Height * .85),
+            Background = new SolidColorBrush(Color.FromRgb(15, 27, 43)), Content = picture
+        };
+        popup.PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) popup.Close(); };
+        popup.ShowDialog();
+    }
+
     internal string PreviewTitle => DetailTitle.Text;
 
     internal void SetPreviewMode(int index)
@@ -74,7 +92,7 @@ public partial class EnemyEncyclopediaView : UserControl
 
     internal bool NavigateToEnemy(DropReference reference)
     {
-        if (!reference.IsEnemySource || reference.Episode is not (1 or 2)) return false;
+        if (!reference.IsEnemySource || reference.Episode is not (1 or 2) || reference.IsTechnical) return false;
         int difficultyIndex = Array.IndexOf(EnemyCatalog.Difficulties.ToArray(), reference.Difficulty);
         if (difficultyIndex < 0 || !_catalog.Definitions.Any(x => x.Id == reference.SourceId && x.Episodes.Contains(reference.Episode))) return false;
         _dropContext = null; // Explicit navigation starts a fresh drop context.
@@ -113,6 +131,12 @@ public partial class EnemyEncyclopediaView : UserControl
         RefreshList();
     }
     private void Filter_Changed(object sender, SelectionChangedEventArgs e) { if (_ready) RefreshList(); }
+    private void ClearSearch_Click(object sender, RoutedEventArgs e)
+    {
+        SearchBox.Clear();
+        SearchBox.Focus();
+    }
+
     private void Search_Changed(object sender, TextChangedEventArgs e) { if (_ready) RefreshList(); }
     private void Enemy_Changed(object sender, SelectionChangedEventArgs e) { if (_ready) ShowDetail(); }
 
@@ -134,6 +158,17 @@ public partial class EnemyEncyclopediaView : UserControl
     {
         PrimaryStatsGrid.Children.Clear(); StatsGrid.Children.Clear(); ResistGrid.Children.Clear(); WeaknessRows.Children.Clear(); WeaknessNote.Text = string.Empty;
         var enemy = (EnemyList.SelectedItem as ListEntry)?.Definition;
+        string? portraitId = null;
+        if (enemy != null && enemy.Id.Length is > 0 and <= 80 &&
+            enemy.Id.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
+        {
+            bool variant = Difficulty == "Ultimate" && enemy.UltimateName != enemy.Name;
+            portraitId = enemy.Id + (variant ? "_U" : "");
+        }
+        MagVisuals.ShowArt(Portrait, "Enemies", portraitId, 140);
+        PortraitButton.Visibility = Portrait.Visibility;
+        PortraitButton.ToolTip = (Loc.Language == "fr" ? "Agrandir · " : "Enlarge · ") + enemy?.DisplayName(Difficulty);
+        System.Windows.Automation.AutomationProperties.SetName(PortraitButton, (string)PortraitButton.ToolTip);
         DetailBody.Visibility = enemy == null ? Visibility.Collapsed : Visibility.Visible;
         if (enemy == null) { _dropContext = null; DetailTitle.Text = Loc.T("Enemies.Empty"); DetailSubtitle.Text = ""; return; }
         DetailTitle.Text = enemy.DisplayName(Difficulty);

@@ -13,7 +13,7 @@ namespace PioneerPlanner.Services;
 internal static class LocalDiagnostics
 {
     internal const int Limit = 20;
-    internal const string Milestone = "V22.4.1";
+    internal const string Milestone = "V1.0.0";
     internal sealed record Entry(string Module, string Outcome, string Text);
     private static readonly List<Entry> History = new();
     private static readonly object Gate = new();

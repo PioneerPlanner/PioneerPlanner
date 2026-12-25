@@ -10,10 +10,41 @@ namespace PioneerPlanner.Views;
 internal static class MagVisuals
 {
     static Brush B(string s)=>(Brush)new BrushConverter().ConvertFromString(s)!;
-    internal static FrameworkElement Icon(string folder,string id,string label,double size=44)
+    internal static void ShowArt(Image target,string folder,string? id,double size)
+    {
+        target.Source=null;
+        target.Visibility=Visibility.Collapsed;
+        if(id==null)return;
+        if(LoadArt(folder,id) is { } source)
+        {
+            target.Source=source;
+            target.Width=size;
+            target.Height=folder=="Weapons"?106:size;
+            target.Visibility=Visibility.Visible;
+        }
+    }
+    static BitmapSource? LoadArt(string folder,string id)
     {
         var path=System.IO.Path.Combine(AppContext.BaseDirectory,"Assets",folder,id+".png");
-        if(File.Exists(path)) try { var bitmap=new BitmapImage();bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.UriSource=new Uri(path);bitmap.EndInit();return new Image{Source=bitmap,Width=size,Height=size,Stretch=Stretch.Uniform,ToolTip=label}; } catch { }
+        try
+        {
+            return PortraitCache.Get(path, static file =>
+            {
+                var bitmap=new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.CacheOption=BitmapCacheOption.OnLoad;
+                bitmap.UriSource=new Uri(file);
+                bitmap.EndInit();
+                return bitmap;
+            });
+        }
+        catch(Exception ex) when(MagPortrait.Recoverable(ex)) { return null; }
+    }
+    internal static FrameworkElement Icon(string folder,string id,string label,double size=44)
+    {
+        if(folder=="Mags") return MagPortrait.Icon(id,label,size);
+        if(LoadArt(folder,id) is { } source)
+            return new Image{Source=source,Width=size,Height=size,Stretch=Stretch.Uniform,ToolTip=label};
         var grid=new Grid{Width=size,Height=size,ToolTip=label};
         grid.Children.Add(new Border{Background=B("#18354A"),CornerRadius=new CornerRadius(8),BorderBrush=B("#365269"),BorderThickness=new Thickness(1)});
         string[] symbols = GameConstants.PhotonBlastSymbols; string[] colors = GameConstants.PhotonBlastColors;

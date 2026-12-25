@@ -54,6 +54,11 @@ public static class MagRecipeSelection
     (a, b) => a.ClassIndex != b.ClassIndex || a.Section != b.Section ? 1 : 0).Sum())
     .ThenBy(r => r.Steps.Sum(s => s.Quantity)).ThenByDescending(r => TransferTiming(r));
 
+    internal static IOrderedEnumerable<MagRecipe> Ordered(IEnumerable<MagRecipe> recipes, int mode) =>
+        mode == 2 ? recipes.OrderBy(r => r.Steps.Sum(s => s.Quantity)).ThenBy(PracticalScore) :
+        mode == 1 ? recipes.OrderBy(r => r.Steps.Sum(s => s.Quantity * MagPlanner.Prices[s.Food])) :
+        PracticalOrder(recipes);
+
     private static long TransferTiming(MagRecipe r)
     {
         long position = 0, total = 0;
@@ -85,7 +90,7 @@ public static class MagRecipeSelection
             for (int i = 0; i<run.Quantity; i++)
             {
                 token.ThrowIfCancellationRequested();
-                if (state.Level >= recipe.FinalStats.Sum())
+                if (steps.Count >= 10000)
                     return new(false, Array.Empty<MagPlanner.Step>(), steps.Count);
                 state.Feed(tables[Param(state.Form, "FeedTable")][run.Food], owner.ClassIndex/4, owner.Section, owner.ClassIndex%2 == 1, f => Param(f, "PhotonBlast"));
                 if (state.Stats.Where((v, k) => v / StatScale>recipe.FinalStats[k]).Any())
@@ -102,7 +107,7 @@ public static class MagRecipeSelection
     {
         int examined = 0;
         // Original PB metadata may differ when the owner changes; check replayed PBs.
-        foreach (var recipe in PracticalOrder(MatchingRecipes(-1, false, 0, goal, Array.Empty<int>(), true, allowed)))
+        foreach (var recipe in Ordered(MatchingRecipes(-1, false, 0, goal, Array.Empty<int>(), true, allowed), mode))
         {
             token.ThrowIfCancellationRequested();
             var result = ReplayFreeForOwner(recipe, catalog, tables, owner, token);
@@ -117,7 +122,7 @@ public static class MagRecipeSelection
     public static (MagPlanner.Result, MagPlanner.Character) FindAdvanced(JsonElement catalog, JsonElement tables,
     int target, int[] goal, int[] wanted, bool transfers, int[]? allowed, int mode, CancellationToken token)
     {
-        foreach (var recipe in PracticalOrder(MatchingRecipes(target, false, 0, goal, wanted, transfers, allowed)))
+        foreach (var recipe in Ordered(MatchingRecipes(target, false, 0, goal, wanted, transfers, allowed), mode))
         {
             token.ThrowIfCancellationRequested();
             var result = ReplayExact(recipe, catalog, tables);
@@ -206,6 +211,13 @@ public static class MagRecipeSelection
         foreach (var ch in MagPlanner.Candidates(target).GroupBy(c => (c.ClassIndex / 4, c.ClassIndex % 2, c.Section % 6)).Select(g => g.First()).Take(8))
         {
             token.ThrowIfCancellationRequested();
+            if (goal.Sum() == RareEvolutionLevel)
+            {
+                if (MagEvolutionRules.Balance(ch.Section,goal) != 0) continue;
+                var runs = MagFreePlanner.FindRarePrefix(catalog,tables,goal,wanted,ch,target,false,allowed,token);
+                examined += runs.Examined;
+                if (runs.Found) return (runs with { Examined = examined }, ch);
+            }
             var result = MagPlanner.Search(catalog, tables, target, goal, ch.ClassIndex/4, ch.Section, ch.ClassIndex%2 == 1, token, width:100, wanted:wanted, allowed:allowed, mode:mode, transfers:transfers, budget:150000);
             examined += result.Examined;
             if (result.Found && result.Steps.Length > 0 && result.Steps[^1].State.Form == target && result.Steps[^1].State.Stats.Select(v => v / StatScale).SequenceEqual(goal) && wanted.All(result.Steps[^1].State.PB.Contains))
@@ -218,8 +230,7 @@ public static class MagRecipeSelection
     int target, bool full, int profile, int[] wanted, bool transfers, int[]? allowed, int mode, CancellationToken token)
     {
         var candidates = MatchingRecipes(target, full, profile, null, wanted, transfers, allowed);
-        candidates = mode == 1 ? candidates.OrderBy(r => r.Steps.Sum(s => s.Quantity * MagPlanner.Prices[s.Food])) :
-        mode == 2 ? candidates.OrderBy(r => r.Steps.Sum(s => s.Quantity)) : PracticalOrder(candidates);
+        candidates = Ordered(candidates, mode);
         foreach (var recipe in candidates)
         {
             token.ThrowIfCancellationRequested();

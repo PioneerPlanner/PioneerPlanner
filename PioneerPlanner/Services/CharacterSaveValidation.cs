@@ -20,7 +20,7 @@ internal static class CharacterSaveValidation
         try
         {
             if (System.Text.Encoding.UTF8.GetByteCount(json) > MaxBytes) throw Invalid("characters.json");
-            using var doc = JsonDocument.Parse(json);
+            using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { AllowDuplicateProperties = false });
             if (doc.RootElement.ValueKind != JsonValueKind.Array) throw Invalid("characters.json");
             foreach (var e in doc.RootElement.EnumerateArray())
             {

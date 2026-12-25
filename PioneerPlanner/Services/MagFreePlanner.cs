@@ -23,6 +23,13 @@ public static class MagFreePlanner
         if (owner.ClassIndex<0 || owner.ClassIndex >= GameConstants.Classes.Length || owner.Section<0 || owner.Section >= GameConstants.Sections.Length)
         throw new ArgumentException("Invalid character");
         var result = Runs(catalog, tables, goal, wanted, owner, allowed, token, 80000);
+        if (mode == 2)
+        {
+            var fast = Runs(catalog, tables, goal, wanted, owner, allowed, token, 80000, true);
+            int work = result.Examined + fast.Examined;
+            if (fast.Found && (!result.Found || fast.Steps.Length < result.Steps.Length)) result = fast;
+            result = result with { Examined = work };
+        }
         if (result.Found)
         {
             // Long runs of basic recovery items are valid but tedious to buy/feed.
@@ -68,14 +75,14 @@ public static class MagFreePlanner
         // The run beam can discard paths that require alternating foods to keep
         // DEF below its next integer level. Try a bounded, deterministic search
         // that deliberately varies the initial evolution and feeding priorities.
-        var diversified = DiversifiedFeeds(catalog, tables, goal, wanted, owner, allowed, token);
+        var diversified = DiversifiedFeeds(catalog, tables, goal, wanted, owner, allowed, token, mode:mode);
         return (diversified with { Examined = result.Examined + fallback.Examined + diversified.Examined }, owner);
     }
 
     internal static MagPlanner.Result DiversifiedFeeds(JsonElement catalog, JsonElement tables,
-        int[] goal, int[] wanted, MagPlanner.Character owner, int[]? allowed, CancellationToken token)
+        int[] goal, int[] wanted, MagPlanner.Character owner, int[]? allowed, CancellationToken token,
+        int budget = 300000, int mode = 0)
     {
-        const int budget = 300000;
         int examined = 0;
         var foods = Enumerable.Range(0, FoodIds.Length).Where(f => allowed == null || allowed.Contains(f)).ToArray();
         var lookup = new Dictionary<int, (JsonElement Table, int PB)>();
@@ -159,15 +166,22 @@ public static class MagFreePlanner
             if (!Match(state) || path.Count == 0) continue;
             // Rank complete, exact candidates using the same practical score as
             // the rest of the planner, not just number of feeds or changes.
-            long routeScore = MagRareTail.Score(path);
+            long routeScore = MagRareTail.Score(path,mode);
             if (routeScore < bestScore) { bestScore = routeScore; best = path.ToArray(); }
         }
         return new(best != null, best ?? Array.Empty<MagPlanner.Step>(), examined);
     }
 
     internal static MagPlanner.Result FindRarePrefix(JsonElement catalog, JsonElement tables,
-        int[] goal, int[] wanted, MagPlanner.Character owner, int target, bool transfers, int[]? allowed, CancellationToken token) =>
-        Runs(catalog,tables,goal,wanted,owner,allowed,token,100000,true,target,transfers);
+        int[] goal, int[] wanted, MagPlanner.Character owner, int target, bool transfers, int[]? allowed, CancellationToken token)
+    {
+        var runs = Runs(catalog,tables,goal,wanted,owner,allowed,token,100000,true,target,transfers);
+        if (runs.Found && runs.Steps.Length < 2) return runs;
+        if (runs.Found && runs.Steps.Zip(runs.Steps.Skip(1),(a,b)=>a.Food!=b.Food).Count(x=>x) <= 1) return runs;
+        var pair = MagPrefixSearch.TwoRuns(catalog,tables,goal,wanted,owner,target,transfers,allowed,token);
+        var best = pair.Found && (!runs.Found || pair.Steps.Length < runs.Steps.Length) ? pair : runs;
+        return best with { Examined = runs.Examined + pair.Examined };
+    }
 
     private static MagPlanner.Result Runs(JsonElement catalog, JsonElement tables, int[] goal, int[] wanted,
     MagPlanner.Character owner, int[]? allowed, CancellationToken token, int budget, bool faster = false, int rareTarget = -1, bool lateTransfer = false)

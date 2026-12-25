@@ -83,7 +83,9 @@ public sealed class MagSimulatorWindow : UserControl
         previewBlast.Foreground=B("#54D5EC");previewBlast.Margin=new Thickness(0,8,0,4);setup.Children.Add(previewBlast);setup.Children.Add(previewIcons);
         var pbPanel=new StackPanel();advanced.Header=Loc.T("Mag.ExistingPhotonBlastsOptional");advanced.Foreground=Brushes.White;advanced.Content=pbPanel;setup.Children.Add(advanced);
         for(int i=0;i<3;i++){pb[i]=new ComboBox();pb[i].Items.Add(Loc.T("Mag.None"));foreach(var n in names)pb[i].Items.Add(n);pb[i].SelectedIndex=0;Field(pbPanel,$"PB {i+1}",pb[i]);}
-        var actions=new WrapPanel();actions.Children.Add(newMagButton=Button(Loc.T("Mag.NewMag"),()=>{requiredLevel=0;form.IsEnabled=true;exact.IsEnabled=true;UpdateAllocation();form.SelectedIndex=0;for(int i=0;i<4;i++){levels[i].Text=i==0?"5":"0";bars[i].Value=0;}iq.Text="0";sync.Text=InitialMagSynchro.ToString();foreach(var p in pb)p.SelectedIndex=0;exact.IsChecked=true;editing=false;Start();}));precise.Children.Add(startButton=Button(Loc.T("Mag.StartSimulation"),Start));actions.Children.Add(Button(Loc.T("Mag.Back2"),()=>{if(active){requiredLevel=0;form.IsEnabled=true;exact.IsEnabled=true;UpdateAllocation();cls.SelectedIndex=savedClass;section.SelectedIndex=savedSection;ShowDashboard();}}));actions.Children.Add(Button(Loc.T("Mag.LoadMag"),LoadMag));setup.Children.Add(actions);summary.Foreground=Brushes.White;summary.FontSize=14;summary.TextWrapping=TextWrapping.Wrap;dashboard.Children.Add(activeIcons);dashboard.Children.Add(headline);headline.FontSize=24;headline.Foreground=B("#54D5EC");dashboard.Children.Add(details);details.Foreground=Brushes.White;
+        var actions=new WrapPanel();actions.Children.Add(newMagButton=Button(Loc.T("Mag.NewMag"),()=>{requiredLevel=0;form.IsEnabled=true;exact.IsEnabled=true;UpdateAllocation();form.SelectedIndex=0;for(int i=0;i<4;i++){levels[i].Text=i==0?"5":"0";bars[i].Value=0;}iq.Text="0";sync.Text=InitialMagSynchro.ToString();foreach(var p in pb)p.SelectedIndex=0;exact.IsChecked=true;editing=false;Start();}));precise.Children.Add(startButton=Button(Loc.T("Mag.StartSimulation"),Start));
+        ActionIcon.Apply(startButton, "IconRun", "PioneerPrimary");
+        actions.Children.Add(Button(Loc.T("Mag.Back2"),()=>{if(active){requiredLevel=0;form.IsEnabled=true;exact.IsEnabled=true;UpdateAllocation();cls.SelectedIndex=savedClass;section.SelectedIndex=savedSection;ShowDashboard();}}));actions.Children.Add(Button(Loc.T("Mag.LoadMag"),LoadMag));setup.Children.Add(actions);summary.Foreground=Brushes.White;summary.FontSize=14;summary.TextWrapping=TextWrapping.Wrap;dashboard.Children.Add(activeIcons);dashboard.Children.Add(headline);headline.FontSize=24;headline.Foreground=B("#54D5EC");dashboard.Children.Add(details);details.Foreground=Brushes.White;
         for(int i=0;i<4;i++)
         {
             var card=new StackPanel();
@@ -116,6 +118,7 @@ public sealed class MagSimulatorWindow : UserControl
         ActionRow(ActionButton(Loc.T("L018"),Edit),ActionButton(Loc.T("Cell.Use"),UseCell));
         ActionRow(undoOneButton=ActionButton(Loc.T("Mag.Undo1Item"),Undo),undoBatchButton=ActionButton(Loc.T("Mag.UndoBatch"),UndoBatch));
         ActionRow(ActionButton(Loc.T("Mag.Save"),SaveMag),ActionButton(Loc.T("Mag.Load"),LoadMag));
+        controls.Children.Add(ActionButton(Loc.T("Mag.BankAction"), Bank));
         dashboard.Children.Add(controls);
         status.Foreground=B("#E5B86A");status.FontSize=11;status.TextWrapping=TextWrapping.Wrap;dashboard.Children.Add(status);
         var heading=Text(Loc.T("Mag.Feeding"),19);heading.FontWeight=FontWeights.SemiBold;heading.Margin=new Thickness(0,0,0,4);DockPanel.SetDock(heading,Dock.Top);right.Children.Add(heading);DockPanel.SetDock(foods,Dock.Top);right.Children.Add(foods);historyHeading.Text=Loc.T("Mag.History");historyHeading.Foreground=Brushes.White;historyHeading.FontSize=16;historyHeading.FontWeight=FontWeights.SemiBold;historyHeading.Margin=new Thickness(0,2,0,4);DockPanel.SetDock(historyHeading,Dock.Top);right.Children.Add(historyHeading);historyScroll.Content=history;right.Children.Add(historyScroll);exact.IsChecked=false;UpdateAllocation();feedingPanel=right;form.SelectionChanged+=(_,_)=>{if(!loading){SetDefaultBlast();ShowPreview();}};SetDefaultBlast();ShowPreview();
@@ -146,6 +149,25 @@ public sealed class MagSimulatorWindow : UserControl
     void ShowDashboard(){requiredLevel=0;form.IsEnabled=true;exact.IsEnabled=true;UpdateAllocation();editing=false;setup.Visibility=Visibility.Collapsed;dashboard.Visibility=Visibility.Visible;historyScroll.Visibility=Visibility.Visible;historyHeading.Visibility=Visibility.Visible;Refresh();}
     void Edit(){loading=true;editing=true;exact.IsChecked=true;savedClass=cls.SelectedIndex;savedSection=section.SelectedIndex;form.SelectedIndex=state.Form;for(int i=0;i<4;i++){levels[i].Text=(state.Stats[i] / StatScale).ToString();bars[i].Value=state.Stats[i]%StatScale;}iq.Text=state.IQ.ToString();sync.Text=state.Synchro.ToString();for(int i=0;i<3;i++)pb[i].SelectedIndex=i<state.PB.Length?state.PB[i]+1:0;setup.Visibility=Visibility.Visible;dashboard.Visibility=Visibility.Collapsed;loading=false;advanced.IsExpanded=false;UpdateAllocation();ShowPreview();}
     void Error()=>MessageBox.Show(Loc.T("Mag.InvalidValuesTotalLevel5200IQ"));
+    void Bank()
+    {
+        if (!active) return;
+        var before = state.Copy();
+        state.Bank();
+        if (state.Stats.SequenceEqual(before.Stats))
+        {
+            changes.Text = Loc.T("Mag.BankNoChange");
+            return;
+        }
+        string name = Loc.T("Mag.BankAction");
+        undo.Push(before);
+        batchNames.Insert(0,name);
+        batchSizes.Insert(0,1);
+        string delta = string.Join("  ", keys.Select((key,i) => $"{key} {before.Stats[i]%StatScale} → {state.Stats[i]%StatScale}"));
+        historyEntries.Insert(0,$"{undo.Count}. {name} — Lv {state.Level} | {delta}");
+        Refresh();
+    }
+    int BankCount() => batchNames.Count(name => name == Loc.T("Mag.BankAction",true) || name == Loc.T("Mag.BankAction",false));
     void Undo()=>UndoItems(1);
     void UndoBatch(){if(batchSizes.Count>0)UndoItems(batchSizes[0]);}
     void UndoItems(int count){
@@ -244,7 +266,7 @@ public sealed class MagSimulatorWindow : UserControl
         var batches=MagSaveService.GetBatches(save);
         batchSizes.AddRange(batches.Sizes);batchNames.AddRange(batches.Names);
         cls.SelectedIndex=save.ClassIndex;section.SelectedIndex=save.SectionIndex;exact.IsChecked=save.Exact;active=true;changes.Text="";status.Text=save.Exact?Loc.T("Mag.InitialValuesDeclaredExact"):Loc.T("Mag.EstimatedSimulation");ShowDashboard();}catch(Exception ex){MessageBox.Show(ex.Message);}}
-    void Refresh(){headline.Text=$"{GetItemName(Mag(state.Form))} • Lv {state.Level}/200";details.Inlines.Clear();details.Inlines.Add(new System.Windows.Documents.Run($"{cls.SelectedItem} • "));details.Inlines.Add(new System.Windows.Documents.InlineUIContainer(SectionIdIcon.Badge(section.SelectedItem as string ?? "")){BaselineAlignment=BaselineAlignment.Center});details.Inlines.Add(new System.Windows.Documents.Run($"   |   IQ {state.IQ}/200   |   Sync {state.Synchro}/120%"));for(int i=0;i<4;i++){statNumbers[i].Text=$"{state.Stats[i] / StatScale}   ·   {state.Stats[i]%StatScale}/100";statBars[i].Value=state.Stats[i]%StatScale;}activeIcons.Children.Clear();activeIcons.Children.Add(MagVisuals.Icon("Mags",$"02{state.Form:X2}",GetItemName(Mag(state.Form)),48));var pbRow=new WrapPanel();foreach(int i in state.PB)pbRow.Children.Add(MagVisuals.Badge("PhotonBlasts",i.ToString(),names[i],26));activeIcons.Children.Add(pbRow);int cellCount=CellActionCount(), feedCount=undo.Count-cellCount;summary.Text=Loc.T("Mag.Foods")+feedCount+" • "+Loc.T("Mag.MinimumCycles")+((feedCount+2)/3)+(cellCount>0?" • "+Loc.F("Cell.Used",cellCount):"");if(undo.Count>0){var prev=undo.Peek();changes.Text=string.Join("  ",keys.Select((k,i)=>$"{k} {(state.Stats[i]-prev.Stats[i]):+0;-0;0}"));if(prev.Form!=state.Form)changes.Text+=" • "+Loc.T("Mag.Evolution2");}RenderHistory();RenderFoods(state.Form,true);}
+    void Refresh(){headline.Text=$"{GetItemName(Mag(state.Form))} • Lv {state.Level}/200";details.Inlines.Clear();details.Inlines.Add(new System.Windows.Documents.Run($"{cls.SelectedItem} • "));details.Inlines.Add(new System.Windows.Documents.InlineUIContainer(SectionIdIcon.Badge(section.SelectedItem as string ?? "")){BaselineAlignment=BaselineAlignment.Center});details.Inlines.Add(new System.Windows.Documents.Run($"   |   IQ {state.IQ}/200   |   Sync {state.Synchro}/120%"));for(int i=0;i<4;i++){statNumbers[i].Text=$"{state.Stats[i] / StatScale}   ·   {state.Stats[i]%StatScale}/100";statBars[i].Value=state.Stats[i]%StatScale;}activeIcons.Children.Clear();activeIcons.Children.Add(MagVisuals.Icon("Mags",$"02{state.Form:X2}",GetItemName(Mag(state.Form)),48));var pbRow=new WrapPanel();foreach(int i in state.PB)pbRow.Children.Add(MagVisuals.Badge("PhotonBlasts",i.ToString(),names[i],26));activeIcons.Children.Add(pbRow);int cellCount=CellActionCount(), feedCount=undo.Count-cellCount-BankCount();summary.Text=Loc.T("Mag.Foods")+feedCount+" • "+Loc.T("Mag.MinimumCycles")+((feedCount+2)/3)+(cellCount>0?" • "+Loc.F("Cell.Used",cellCount):"");if(undo.Count>0){var prev=undo.Peek();changes.Text=string.Join("  ",keys.Select((k,i)=>$"{k} {(state.Stats[i]-prev.Stats[i]):+0;-0;0}"));if(prev.Form!=state.Form)changes.Text+=" • "+Loc.T("Mag.Evolution2");}RenderHistory();RenderFoods(state.Form,true);}
     void RenderFoods(int mag,bool enabled){foods.Children.Clear();var table=tables[Param(mag,"FeedTable")];
         var grid=MagFeedingTable.Create(true);
         void Put(UIElement e,int r,int c)=>MagFeedingTable.Cell(grid,r,c,e);

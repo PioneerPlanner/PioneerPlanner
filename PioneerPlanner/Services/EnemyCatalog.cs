@@ -15,6 +15,11 @@ internal sealed record EnemyParameters(IReadOnlyDictionary<string, int> Stats, I
 
 internal sealed class EnemyCatalog
 {
+    // Episode II map selector and boss component. Keep their parameter records
+    // accessible for diagnostics, without advertising separate farm targets.
+    internal static bool IsTechnicalSource(int episode, string id) =>
+        episode == 2 && id is "MERICARAND" or "BARBA_RAY_JOINT";
+
     public static readonly IReadOnlyList<string> Difficulties = Array.AsReadOnly(new[] { "Normal", "Hard", "VeryHard", "Ultimate" });
     public static readonly IReadOnlyList<string> Modes = Array.AsReadOnly(new[] { "Offline", "Online" });
     public static readonly IReadOnlyList<string> StatKeys = Array.AsReadOnly(new[] { "HP", "EXP", "ATP", "DFP", "ATA", "EVP", "MST", "LCK", "ESP" });
@@ -69,7 +74,7 @@ internal sealed class EnemyCatalog
     {
         ("Forest", "BOOMA GOBOOMA GIGOBOOMA RAG_RAPPY AL_RAPPY MONEST MOTHMANT SAVAGE_WOLF BARBAROUS_WOLF HILDEBEAR HILDEBLUE DRAGON"),
         ("Caves", "EVIL_SHARK PAL_SHARK GUIL_SHARK POISON_LILY NAR_LILY GRASS_ASSASSIN NANO_DRAGON POFUILLY_SLIME POUILLY_SLIME PAN_ARMS MIGIUM HIDOOM DE_ROL_LE"),
-        ("Mines", "GILLCHIC DUBCHIC CANADINE CANANE SINOW_BEAT SINOW_GOLD GARANZ VOL_OPT_1 VOL_OPT_2"),
+        ("Mines", "GILLCHIC DUBCHIC CANADINE CANADINE_GROUP CANANE SINOW_BEAT SINOW_GOLD GARANZ VOL_OPT_1 VOL_OPT_2"),
         ("Ruins", "DIMENIAN LA_DIMENIAN SO_DIMENIAN DELSABER CLAW BULCLAW BULK DARK_BELRA DARK_GUNNER DEATH_GUNNER CHAOS_SORCERER CHAOS_BRINGER DARK_FALZ_1 DARK_FALZ_2 DARK_FALZ_3"),
     };
     private static readonly (string Zone, string Ids)[] EpisodeTwoZones =
@@ -100,7 +105,7 @@ internal sealed class EnemyCatalog
     {
         var q = query?.Trim() ?? "";
         var order = Order(episode);
-        return Definitions.Where(e => e.Episodes.Contains(episode) &&
+        return Definitions.Where(e => e.Episodes.Contains(episode) && !IsTechnicalSource(episode, e.Id) &&
             (e.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || e.UltimateName.Contains(q, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(e => order.TryGetValue(e.Id, out var item) ? item.Order : int.MaxValue)
             .ThenBy(e => e.DisplayName(difficulty), StringComparer.OrdinalIgnoreCase).ThenBy(e => e.Id, StringComparer.Ordinal).ToArray();

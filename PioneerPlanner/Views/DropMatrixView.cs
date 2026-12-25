@@ -29,6 +29,8 @@ internal static class DropLink
     }
 }
 
+internal enum FarmPage { Table, Collection, Goals }
+
 // Both visible views use the same immutable catalogue. Each keeps its own filters and
 // scroll state; a reference opens the existing independent modeless preview.
 internal sealed class DropTableWorkspace : UserControl
@@ -37,6 +39,18 @@ internal sealed class DropTableWorkspace : UserControl
     internal event Action<DropReference>? ItemRequested;
     private readonly DropMatrixView _matrix, _collectionView;
     private readonly TabItem _matrixTab, _collectionTab;
+    private readonly TabControl _tabs;
+    internal event Action? PageChanged;
+    internal FarmPage CurrentPage => _tabs.SelectedItem == _matrixTab ? FarmPage.Table :
+        _collectionView.ShowingObjectives ? FarmPage.Goals : FarmPage.Collection;
+
+    internal void Navigate(FarmPage target)
+    {
+        if (target == FarmPage.Table) { _tabs.SelectedItem = _matrixTab; return; }
+        _tabs.SelectedItem = _collectionTab;
+        _collectionView.ShowObjectives(target == FarmPage.Goals);
+    }
+
     internal DropTableWorkspace(DropTableCatalog catalog, FarmCollection? collection = null)
     {
         collection ??= new FarmCollection();
@@ -54,8 +68,16 @@ internal sealed class DropTableWorkspace : UserControl
             HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
         IntegratedTabs.Apply(tabs);
         tabs.Items.Add(_matrixTab); tabs.Items.Add(_collectionTab); tabs.SelectedIndex = 0;
+        _tabs = tabs;
+        _tabs.SelectionChanged += (_, e) => { if (e.OriginalSource == _tabs) PageChanged?.Invoke(); };
+        _collectionView.ObjectivesChanged += () => PageChanged?.Invoke();
         Content = tabs;
         UpdateHeaders();
+    }
+    internal void NavigateToObjective(string id)
+    {
+        _tabs.SelectedItem = _collectionTab;
+        _collectionView.NavigateToObjective(id);
     }
     private void UpdateHeaders() { _matrixTab.Header = Loc.T("Farm.Matrix"); _collectionTab.Header = Loc.T("Farm.Collection"); }
     internal void RefreshLanguage() { UpdateHeaders(); _matrix.RefreshLanguage(); _collectionView.RefreshLanguage(); }
@@ -71,14 +93,18 @@ internal sealed class DropMatrixView : UserControl
     private readonly FarmCollectionMarks? _marks;
     private readonly FarmObjectivesView? _objectives;
     private readonly Button _objectivesButton = new() { Height = 32, Padding = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(8, 0, 0, 4) };
+    private readonly WrapPanel _filters = new() { Margin = new Thickness(0, 6, 0, 4) };
+    private readonly TextBlock _goalsHeading = DropLink.Text("", "#E1ECF7", bold: true, size: 26);
     private bool _showObjectives;
+    internal bool ShowingObjectives => _showObjectives;
+    internal event Action? ObjectivesChanged;
     private readonly ComboBox _status = new();
     private readonly TextBlock _statusLabel = DropLink.Text("", "#9CB5CB", size: 12);
     private readonly TextBlock _progress = DropLink.Text("", "#63D8F0", bold: true, size: 12);
     private readonly TextBlock[] _sectionProgress = new TextBlock[GameConstants.Sections.Length];
     private CollectionFilter Status => Enum.TryParse<CollectionFilter>(Key(_status), out var value) ? value : CollectionFilter.All;
     private readonly ComboBox _episode = new(), _difficulty = new(), _zone = new();
-    private readonly TextBlock _title = DropLink.Text("", "#E1ECF7", bold: true, size: 28),
+    private readonly TextBlock _title = DropLink.Text("", "#E1ECF7", bold: true, size: 26),
         _note = DropLink.Text("", "#EBC886", size: 12), _hint = DropLink.Text("", "#9CB5CB", size: 11),
         _count = DropLink.Text("", "#63D8F0", bold: true), _episodeLabel = DropLink.Text("", "#9CB5CB", size: 12),
         _difficultyLabel = DropLink.Text("", "#9CB5CB", size: 12), _zoneLabel = DropLink.Text("", "#9CB5CB", size: 12);
@@ -106,7 +132,7 @@ internal sealed class DropMatrixView : UserControl
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); layout.RowDefinitions.Add(new RowDefinition());
         var top = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
         top.Children.Add(_title); top.Children.Add(_note); top.Children.Add(_hint);
-        var filters = new WrapPanel { Margin = new Thickness(0, 6, 0, 4) };
+        var filters = _filters;
         filters.Children.Add(Field(_episodeLabel, _episode, 125)); filters.Children.Add(Field(_difficultyLabel, _difficulty, 145));
         filters.Children.Add(Field(_zoneLabel, _zone, 195));
         if (collection != null)
@@ -117,6 +143,9 @@ internal sealed class DropMatrixView : UserControl
         filters.Children.Add(_reset);
         if (collection != null)
         {
+            _goalsHeading.Visibility = Visibility.Collapsed;
+            _goalsHeading.Margin = new Thickness(0, 0, 12, 4);
+            filters.Children.Add(_goalsHeading);
             filters.Children.Add(_objectivesButton);
             _objectives = new FarmObjectivesView(catalog, collection) { Visibility = Visibility.Collapsed };
             _objectives.ItemRequested += r => ItemRequested?.Invoke(r);
@@ -143,6 +172,11 @@ internal sealed class DropMatrixView : UserControl
         };
         RefreshLanguage();
     }
+    internal void NavigateToObjective(string id)
+    {
+        ShowObjectives(true);
+        _objectives?.NavigateToObjective(id);
+    }
     internal void ShowObjectives(bool show)
     {
         if (_objectives == null || _collection == null) return;
@@ -150,16 +184,20 @@ internal sealed class DropMatrixView : UserControl
         _grid.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         _objectives.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         _count.Visibility = _progress.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
-        _note.Visibility = _hint.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        _title.Visibility = _note.Visibility = _hint.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        _goalsHeading.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        foreach (UIElement field in _filters.Children)
+            if (field != _objectivesButton && field != _goalsHeading) field.Visibility = _title.Visibility;
         _episode.IsEnabled = _difficulty.IsEnabled = _zone.IsEnabled = _reset.IsEnabled = !show;
         _status.IsEnabled = !show && _collection.LoadError == null;
         UpdateObjectivesButton();
         if (show) _objectives.RefreshGoals();
+        ObjectivesChanged?.Invoke();
     }
     private void UpdateObjectivesButton()
     {
         if (_collection == null) return;
-        var progress = CollectionProgress.CountPriorities(_catalog.Rows, _collection);
+        var progress = CollectionProgress.CountPriorities(_catalog.UniqueItems, _collection);
         _objectivesButton.Content = _showObjectives ? Loc.T("Farm.GoalsBack") : Loc.F("Farm.GoalsButton", progress.Total - progress.Owned);
     }
     private static StackPanel Field(TextBlock label, ComboBox box, double width)
@@ -195,6 +233,7 @@ internal sealed class DropMatrixView : UserControl
         _title.Text = Loc.T(_collection == null ? "Farm.Title" : "Farm.Collection"); _note.Text = Loc.T("Farm.RateNote");
         _hint.Text = Loc.T("Farm.MatrixHint") + " " + Loc.T("Farm.ZoneNote");
         if (_collection != null) _hint.Text += " " + (_collection.LoadError == null ? Loc.T("Farm.CollectionHint") + " " + Loc.T("Farm.PriorityHint") : Loc.T("Farm.CollectionUnavailable"));
+        _goalsHeading.Text = Loc.T("Farm.GoalsTitle");
         _statusLabel.Text = Loc.T("Farm.Status");
         _episodeLabel.Text = Loc.T("Drops.Episode"); _difficultyLabel.Text = Loc.T("Drops.Difficulty"); _zoneLabel.Text = Loc.T("Farm.Zone");
         _reset.Content = Loc.T("Farm.Reset"); _grid.Columns[0].Header = Loc.T("Drops.Enemy");
@@ -366,13 +405,13 @@ internal sealed class DropMatrixView : UserControl
     {
         if (_collection == null) return;
         string difficulty = Key(_difficulty) ?? "Ultimate", zone = Key(_zone) ?? "";
-        var all = CollectionProgress.Count(_catalog.Rows, _collection);
+        var all = CollectionProgress.Count(_catalog.UniqueItems, _collection);
         var episode = CollectionProgress.Count(_catalog.Filter(Episode), _collection);
         var level = CollectionProgress.Count(_catalog.Filter(Episode, difficulty), _collection);
         var areaRows = _catalog.Filter(Episode, difficulty, zone);
         var area = CollectionProgress.Count(areaRows, _collection);
         string Format(CollectionProgress p) => Loc.F("Farm.ProgressValue", p.Owned, p.Total, p.Percent);
-        var priorities = CollectionProgress.CountPriorities(_catalog.Rows, _collection);
+        var priorities = CollectionProgress.CountPriorities(_catalog.UniqueItems, _collection);
         UpdateObjectivesButton();
         _progress.Text = Loc.F("Farm.ProgressSummary", Format(all), Format(episode), Format(level), Format(area))
             + "   ·   " + Loc.F("Farm.PrioritySummary", priorities.Total - priorities.Owned, priorities.Total);

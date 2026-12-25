@@ -64,6 +64,12 @@ internal static class LocalBackupService
             if (!seen.Add(property.Name)) throw new InvalidDataException(Loc.T("Backup.DuplicateField"));
         var snapshot = JsonSerializer.Deserialize<Snapshot>(json);
         Validate(snapshot);
+        // Existing V1/V2 files have no checksum. Reject an invalid present
+        // checksum before the restore confirmation or any local write.
+        if (document.RootElement.TryGetProperty("ContentSha256", out var digest) &&
+            (digest.ValueKind != JsonValueKind.String ||
+             !string.Equals(digest.GetString(), ContentHash(snapshot!), StringComparison.Ordinal)))
+            throw new InvalidDataException(Loc.T("Backup.Integrity"));
         return snapshot!;
     }
 
@@ -76,10 +82,30 @@ internal static class LocalBackupService
         else AtomicWrite(path, json);
     }
 
+    // Checks accidental changes only. BinaryWriter uses a little-endian Int32
+    // and length-prefixed UTF-8 strings so the digest is independent of the
+    // outer JSON formatting, culture, property order and escaping.
+    private static string ContentHash(Snapshot snapshot)
+    {
+        using var buffer = new MemoryStream();
+        using var writer = new BinaryWriter(buffer, new System.Text.UTF8Encoding(false, true), leaveOpen: true);
+        writer.Write(snapshot.SchemaVersion);
+        writer.Write(snapshot.CharactersJson);
+        writer.Write(snapshot.Language);
+        writer.Write(snapshot.CollectionJson != null);
+        if (snapshot.CollectionJson is { } collection) writer.Write(collection);
+        writer.Flush();
+        return Convert.ToHexString(SHA256.HashData(buffer.GetBuffer().AsSpan(0, checked((int)buffer.Length))));
+    }
+
     private static string SerializeLimited(Snapshot snapshot)
     {
         Validate(snapshot);
-        var json = JsonSerializer.Serialize(snapshot, Options);
+        var json = JsonSerializer.Serialize(new
+        {
+            snapshot.SchemaVersion, snapshot.CharactersJson, snapshot.Language, snapshot.CollectionJson,
+            ContentSha256 = ContentHash(snapshot)
+        }, Options);
         if (System.Text.Encoding.UTF8.GetByteCount(json) > MaxBytes)
             throw new InvalidDataException("Backup exceeds the supported size.");
         return json;

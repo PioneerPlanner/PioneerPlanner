@@ -37,6 +37,7 @@ public partial class MainWindow
                 _sheets.Add(character.Id, view);
             }
             _sheet = view;
+            RememberSheet(character.Id);
             SheetLabel.Text = Loc.F("Nav.Sheet", character.Name);
             SheetNav.Visibility = Visibility.Visible;
             ShowPage(Page.Sheet);
@@ -65,6 +66,29 @@ public partial class MainWindow
         if (_page == Page.Sheet) ShowRoster();
     }
 
+    internal void PrepareOptimizer(Character character, ComparedBuild? goal)
+    {
+        if (!Idle(this)) return;
+        try
+        {
+            bool draft = _sheets.TryGetValue(character.Id,out var sheet) && sheet.HasDraft;
+            if (draft || _optimizer != null)
+            {
+                string key = draft ? (_optimizer != null ? "Sheet.ConfirmBoth" : "Sheet.ConfirmDraft") : "Sheet.ConfirmReplace";
+                if (!Confirm(this,key)) return;
+            }
+            var roster = _characterService.LoadCharacters();
+            var saved = roster.SingleOrDefault(x => x.Id == character.Id);
+            if (saved == null || saved.TargetBuild != character.TargetBuild ||
+                !OptimizerComparison.SameProfile(OptimizerSetup.FromCharacter(saved),OptimizerSetup.FromCharacter(character)))
+                throw new InvalidOperationException(Loc.T("Save.Conflict"));
+            _optimizer ??= Keep(new OptimizerView(this,_session,roster),1000,600);
+            _optimizer.Prepare(roster,saved,goal);
+            ShowPage(Page.Optimizer);
+        }
+        catch (Exception ex) { MessageBox.Show(this, Loc.T("L100") + ex.Message); }
+    }
+
     private void OpenOptimizer()
     {
         try
@@ -82,7 +106,7 @@ public partial class MainWindow
         {
             if (_mags == null)
             {
-                _mags = Keep(new MagWorkspace(_session), 1000, 680);
+                _mags = Keep(new MagWorkspace(_session,_profileRoot), 1000, 680);
                 _mags.RestoreDisplay(_magDisplay ?? _displayPreferences?.LoadMags());
             }
             return _mags;
@@ -105,6 +129,7 @@ public partial class MainWindow
 
     private void UpdateRunning()
     {
+        UpdateHomeTools();
         RunningNav.Visibility = Visible(_session.Running.HasValue);
         RunningLabel.Text = Loc.F("Nav.Work", Loc.T(_session.Running == Calculation.Optimizer
             ? "Optimizer.Navigation" : "Mag.Planner"));
@@ -135,7 +160,15 @@ public partial class MainWindow
             _sheets.ToDictionary(pair => pair.Key, pair => pair.Value.Translated());
         var previous = _sheet;
         // A restored collection invalidates the cached in-memory marks and revision.
-        if (restored) DropsHost.Content = null;
+        if (restored)
+        {
+            if (DropsHost.Content is DropTableWorkspace old) old.PageChanged -= UpdateFarmNavigation;
+            if (_farmCollection != null) _farmCollection.Changed -= OnMarkChanged;
+            DropsHost.Content = null;
+            _farmCollection = null;
+            _referencePreview?.Close();
+            (ItemsHost.Content as ItemEncyclopediaView)?.ConnectCollection(SharedFarmCollection);
+        }
         if (_mags != null) _magDisplay = _mags.CaptureDisplay();
         _optimizer?.Stop();
         _mags?.Stop();

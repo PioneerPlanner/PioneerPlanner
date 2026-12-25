@@ -54,10 +54,11 @@ namespace PioneerPlanner.Views
             var root = new DockPanel { Margin = new Thickness(20) };
             Content = root;
             var header = new StackPanel { Margin = new Thickness(0,0,0,12) };
-            header.Children.Add(new TextBlock { Text = character.Name, FontSize = 27, FontWeight = FontWeights.SemiBold, Foreground = Paint(99,216,240) });
+            header.Children.Add(new TextBlock { Text = character.Name, FontSize = 26, FontWeight = FontWeights.SemiBold, Foreground = Accent });
             header.Children.Add(Identity(character));
             var heading = new DockPanel();
             var back = new Button { Content = Loc.T("Nav.Back"), VerticalAlignment = VerticalAlignment.Top };
+            ActionIcon.Apply(back, "IconBack");
             back.Click += (_, _) => shell.ShowRoster();
             DockPanel.SetDock(back, Dock.Right);
             heading.Children.Add(back);
@@ -96,17 +97,21 @@ namespace PioneerPlanner.Views
             // Match the optimizer's alphabetical order, preserving the free slot first.
             // Order by the displayed (localized) name, never by the persisted code.
             units = units.Take(1).Concat(units.Skip(1).OrderBy(u => u.Name, StringComparer.CurrentCultureIgnoreCase)).ToList();
+            // The sheet's class and level are fixed until the identity editor replaces it.
+            // Retain one class so edits, saves and import share the same reference values.
+            using var source = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Data","characters.json")));
+            var classEntry = source.RootElement.GetProperty("classes").EnumerateArray().FirstOrDefault(c => c.GetProperty("class").GetString() == character.ClassName);
+            if (classEntry.ValueKind == JsonValueKind.Undefined) throw new InvalidDataException(Loc.T("L066"));
+            var cls = classEntry.Clone();
+            var lvl = cls.GetProperty("levels").EnumerateArray().FirstOrDefault(l => l.GetProperty("level").GetInt32() == character.Level);
+            if (lvl.ValueKind == JsonValueKind.Undefined || !lvl.TryGetProperty("statsDisplay",out var natural))
+                throw new InvalidDataException(Loc.T("L067"));
+            var caps = cls.GetProperty("maxStatsDisplay");
             void Refresh()
             {
                 general.Children.Clear();
                 CharacterBuildPlanView.Render(shell, character, goal, goalActions);
                 void Add(string text, int size = 14) => general.Children.Add(new TextBlock { Text = text, FontSize = size, Foreground = Brushes.White, Margin = new Thickness(0,5,0,5), TextWrapping = TextWrapping.Wrap });
-                using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "characters.json")));
-                var cls = doc.RootElement.GetProperty("classes").EnumerateArray().FirstOrDefault(c => c.GetProperty("class").GetString() == character.ClassName);
-                if (cls.ValueKind == JsonValueKind.Undefined) { Add(Loc.T("L066")); return; }
-                var lvl = cls.GetProperty("levels").EnumerateArray().FirstOrDefault(l => l.GetProperty("level").GetInt32() == character.Level);
-                if (lvl.ValueKind == JsonValueKind.Undefined || !lvl.TryGetProperty("statsDisplay", out var natural)) { Add(Loc.T("L067")); return; }
-                var caps = cls.GetProperty("maxStatsDisplay");
                 // The dashboard is a presentation of the existing calculation, not a new stat engine.
                 var overview = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(0,0,0,8) };
                 void Summary(string label, string value, string detail, Brush color)
@@ -114,15 +119,15 @@ namespace PioneerPlanner.Views
                     var content = new StackPanel();
                     content.Children.Add(new TextBlock { Text = label, Foreground = Paint(160,182,204), FontSize = 12, TextWrapping = TextWrapping.Wrap });
                     content.Children.Add(new TextBlock { Text = value, Foreground = color, FontSize = 20, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0,2,0,2), TextWrapping = TextWrapping.Wrap });
-                    content.Children.Add(new TextBlock { Text = detail, Foreground = Paint(160,182,204), FontSize = 11, TextWrapping = TextWrapping.Wrap });
+                    content.Children.Add(new TextBlock { Text = detail, Foreground = Paint(160,182,204), FontSize = 12, TextWrapping = TextWrapping.Wrap });
                     overview.Children.Add(new Border { Background = Paint(25,42,60), CornerRadius = new CornerRadius(8), Padding = new Thickness(10,8,10,8), Margin = new Thickness(0,0,6,0), Child = content });
                 }
                 int used = MaterialInference.Read(character).Take(5).Sum();
                 int limit = MaterialInference.CommonLimit(character.ClassName);
                 int magLevel = character.MagDef + character.MagPow + character.MagDex + character.MagMind;
-                Summary(Loc.T("Character.Experience"), lvl.GetProperty("exp").GetInt64().ToString("N0"), character.Level == 200 ? Loc.T("L068") : Loc.F("L047", lvl.GetProperty("expToNext").GetInt64()), Paint(99,216,240));
-                Summary(Loc.T("Character.CommonMaterials"), $"{used}/{limit}", Loc.F(used > limit ? "Character.OverBudget" : "L056", Math.Abs(limit-used)), used > limit ? Brushes.Salmon : Paint(99,216,240));
-                Summary(Loc.T("Character.MagLevel"), $"{magLevel}/200", Loc.F("Character.UnitsEquipped", (character.UnitIds ?? Array.Empty<string>()).Take(4).Count(x => !string.IsNullOrEmpty(x))), Paint(99,216,240));
+                Summary(Loc.T("Character.Experience"), lvl.GetProperty("exp").GetInt64().ToString("N0"), character.Level == 200 ? Loc.T("L068") : Loc.F("L047", lvl.GetProperty("expToNext").GetInt64()), Accent);
+                Summary(Loc.T("Character.CommonMaterials"), $"{used}/{limit}", Loc.F(used > limit ? "Character.OverBudget" : "L056", Math.Abs(limit-used)), used > limit ? Brushes.Salmon : Accent);
+                Summary(Loc.T("Character.MagLevel"), $"{magLevel}/200", Loc.F("Character.UnitsEquipped", (character.UnitIds ?? Array.Empty<string>()).Take(4).Count(x => !string.IsNullOrEmpty(x))), Accent);
                 general.Children.Add(overview);
                 Add(Loc.T("L069"), 17);
                 var grid = new Grid { Margin = new Thickness(0,3,0,6) };
@@ -136,7 +141,7 @@ namespace PioneerPlanner.Views
                     var stripe = new Border { Background = heading ? Paint(31,52,72) : r % 2 == 0 ? Paint(25,42,60) : Paint(20,34,52), CornerRadius = new CornerRadius(5) };
                     Grid.SetRow(stripe,r); Grid.SetColumnSpan(stripe,8); grid.Children.Add(stripe);
                     bool capped = hardCap && target.HasValue && current >= target.Value;
-                    Brush state = excess > 0 ? Brushes.Salmon : capped ? Brushes.Gold : Paint(99,216,240);
+                    Brush state = excess > 0 ? Brushes.Salmon : capped ? Brushes.Gold : Accent;
                     for (int j=0; j<cells.Length; j++)
                     {
                         var t = new TextBlock { Text = cells[j], Foreground = heading ? Paint(190,207,224) : j==5 ? state : j==6 ? (hardCap ? Brushes.Gold : Paint(160,182,204)) : Brushes.White,
@@ -158,7 +163,7 @@ namespace PioneerPlanner.Views
                         bar.Children.Add(new Border { Background = state, CornerRadius = new CornerRadius(3) });
                         progressCell.Children.Add(bar);
                         string label = excess > 0 ? Loc.F("Character.ExcessPoints",excess) : hardCap && capped ? Loc.T("Character.CapReached") : remaining>0 ? Loc.F(hardCap ? "Character.PointsRemaining" : "Character.ToReference",remaining) : Loc.T("Character.ReferenceReached");
-                        progressCell.Children.Add(new TextBlock { Text = label, Foreground = state, FontSize = 11, TextWrapping = TextWrapping.Wrap });
+                        progressCell.Children.Add(new TextBlock { Text = label, Foreground = state, FontSize = 12, TextWrapping = TextWrapping.Wrap });
                     }
                     else progressCell.Children.Add(new TextBlock { Text = "—", Foreground = Paint(160,182,204), FontSize = 12 });
                     Grid.SetRow(progressCell,r); Grid.SetColumn(progressCell,7); grid.Children.Add(progressCell);
@@ -208,12 +213,19 @@ namespace PioneerPlanner.Views
                     Row(excess,hasHardCap,current,target,key,n.ToString(),Signed(bonuses[i]),Signed(mag[i]),Signed(ub[i]),((int)current).ToString(),capText);
                 }
                 general.Children.Add(grid);
-                foreach (var note in new[] { "L074", "Character.DashboardScope", "L076", "Character.MaxHpTpInfo" })
-                    general.Children.Add(new TextBlock { Text = Loc.T(note), FontSize = 11, Foreground = Paint(160,182,204), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,2,0,2) });
+                TextBlock Note(string key) => new() { Text = Loc.T(key), FontSize = 12, Foreground = Paint(174,199,221),
+                    TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,3,0,2) };
+                general.Children.Add(Note("L074"));
+                general.Children.Add(Note("Display.Scope"));
+                general.Children.Add(Note("L076"));
+                var notes = new StackPanel();
+                notes.Children.Add(Note("Character.DashboardScope"));
+                notes.Children.Add(Note("Character.MaxHpTpInfo"));
+                general.Children.Add(new Expander { Header = Loc.T("Display.Limits"), Content = notes, Margin = new Thickness(0,5,0,0) });
             }
             redraw = Refresh;
             void Saved() { Refresh(); shell.RefreshCharacters(); }
-            BuildMaterials(materials, materialActions, character, Saved);
+            BuildMaterials(materials, materialActions, character, Saved, natural, caps);
             BuildGear(gear, gearActions, character, units, Saved);
             Refresh();
         }
@@ -250,9 +262,14 @@ namespace PioneerPlanner.Views
             dock.Children.Add(new ScrollViewer { Content = body, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
             return dock;
         }
+        private static readonly SolidColorBrush Accent = Paint(99,216,240);
         private static SolidColorBrush Paint(byte r, byte g, byte b) => new SolidColorBrush(Color.FromRgb(r,g,b));
         private static void StyleField(Control field) { field.Background=Paint(30,49,68); field.Foreground=Brushes.White; field.BorderBrush=Paint(61,88,112); field.Padding=new Thickness(8,6,8,6); if(field is TextBox t) { t.CaretBrush=Brushes.White; NumericInput.Attach(t); } }
-        private static void StyleButton(Button button, bool primary) { button.Background=primary?Paint(35,104,125):Paint(35,53,73); button.Foreground=Brushes.White; button.BorderBrush=Paint(61,88,112); button.FontWeight=FontWeights.SemiBold; button.Margin=new Thickness(8,0,0,0); }
+        private static void StyleSave(Button button)
+        {
+            ActionIcon.Apply(button, "IconSave", "PioneerPrimary");
+            button.Margin = new Thickness(8,0,0,0);
+        }
         private static void StyleCombo(ComboBox box) { box.Background=Paint(16,30,46); box.Foreground=Brushes.White; box.BorderBrush=Paint(61,88,112); box.Padding=new Thickness(8,4,8,4); }
         private sealed class UnitOption {
             public string Id { get; } public string Name { get; } public int Stat { get; } public int Amount { get; }
@@ -261,8 +278,8 @@ namespace PioneerPlanner.Views
         private void BuildGear(StackPanel panel, StackPanel actions, Character character, List<UnitOption> units, Action refresh) {
             TextBlock Text(string text, double size=14, Brush? color=null) => new TextBlock { Text=text, FontSize=size, Foreground=color ?? Brushes.White, TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,2,0,2) };
             Border Card(UIElement child) => new Border { Child=child, Background=Paint(25,42,60), CornerRadius=new CornerRadius(8), Padding=new Thickness(8,6,8,6), Margin=new Thickness(0,0,0,6) };
-            var overview=new StackPanel(); var info=Text("",16,Brushes.Cyan); overview.Children.Add(info);
-            var progress=new ProgressBar { Minimum=0, Maximum=200, Height=9, Foreground=Brushes.Cyan, Background=Paint(48,65,84), Margin=new Thickness(0,8,0,4) }; overview.Children.Add(progress); panel.Children.Add(Card(overview));
+            var overview=new StackPanel(); var info=Text("",16,Accent); overview.Children.Add(info);
+            var progress=new ProgressBar { Minimum=0, Maximum=200, Height=9, Foreground=Accent, Background=Paint(48,65,84), Margin=new Thickness(0,8,0,4) }; overview.Children.Add(progress); panel.Children.Add(Card(overview));
             var split = new Grid { Margin = new Thickness(0,0,0,8) };
             split.ColumnDefinitions.Add(new ColumnDefinition());
             split.ColumnDefinitions.Add(new ColumnDefinition());
@@ -278,7 +295,7 @@ namespace PioneerPlanner.Views
             for(int i=0;i<4;i++) {
                 var content=new StackPanel(); content.Children.Add(Text(names[i],16));
                 fields[i]=new TextBox { Text=initial[i].ToString(), MinHeight=30, MaxWidth=240, Margin=new Thickness(0,3,0,3) }; StyleField(fields[i]); fields[i].Padding=new Thickness(8,3,8,3); content.Children.Add(fields[i]);
-                hints[i]=Text("",12,Brushes.Cyan); content.Children.Add(hints[i]);
+                hints[i]=Text("",12,Accent); content.Children.Add(hints[i]);
                 var card=Card(content); card.Margin=new Thickness(0,0,8,8); magGrid.Children.Add(card);
             }
             magPanel.Children.Add(magGrid);
@@ -298,21 +315,21 @@ namespace PioneerPlanner.Views
                 boxes[i]=new ComboBox { ItemsSource=units, DisplayMemberPath="Name", SelectedValuePath="Id", IsTextSearchEnabled=true, Margin=new Thickness(0,3,0,3), MinHeight=32, MaxWidth=320, MaxDropDownHeight = 360 };
                 StyleCombo(boxes[i]);
                 boxes[i].SelectedValue=character.UnitIds != null && i<character.UnitIds.Length ? character.UnitIds[i] ?? "" : ""; if(boxes[i].SelectedIndex<0) boxes[i].SelectedIndex=0;
-                content.Children.Add(boxes[i]); unitHints[i]=Text(UnitBonus(boxes[i].SelectedItem as UnitOption),12,Brushes.Cyan); content.Children.Add(unitHints[i]);
+                content.Children.Add(boxes[i]); unitHints[i]=Text(UnitBonus(boxes[i].SelectedItem as UnitOption),12,Accent); content.Children.Add(unitHints[i]);
                 boxes[i].SelectionChanged+=(_,_)=>unitHints[slot].Text=UnitBonus(boxes[slot].SelectedItem as UnitOption);
                 var card=Card(content); card.Margin=new Thickness(0,0,8,8); unitGrid.Children.Add(card);
             }
             unitPanel.Children.Add(unitGrid);
             panel.Children.Add(Text(Loc.T("L084"),12,Paint(160,182,204)));
-            var save=new Button { Content=Loc.T("L085"), Padding=new Thickness(12,7,12,7) }; StyleButton(save,true); actions.Children.Add(save);
+            var save=new Button { Content=Loc.T("L085"), Padding=new Thickness(12,7,12,7) }; StyleSave(save); actions.Children.Add(save);
             int[] v=new int[4];
             bool Validate() {
                 bool valid=true; var parsed=new bool[4];
                 for(int i=0;i<4;i++) { parsed[i]=int.TryParse(fields[i].Text,out v[i]) && v[i]>=0 && v[i]<=200; if(!parsed[i]) v[i]=0; valid &= parsed[i]; }
                 int sum=v.Sum(); bool ok=valid && sum<=200 && (sum==0 || sum>=5);
                 info.Text=!valid ? Loc.T("L086") : sum>200 ? Loc.F("L050", sum, sum-200) : sum>0 && sum<5 ? Loc.F("L051", sum) : Loc.F("L052", sum, 200-sum);
-                info.Foreground=ok?Brushes.Cyan:Brushes.Salmon; progress.Foreground=info.Foreground; progress.Value=Math.Min(200,sum);
-                for(int i=0;i<4;i++) { int max=Math.Max(0,200-sum+v[i]); bool fieldOk=parsed[i] && v[i]<=max; fields[i].BorderBrush=fieldOk?Paint(61,88,112):Brushes.Salmon; hints[i].Foreground=fieldOk?Brushes.Cyan:Brushes.Salmon; hints[i].Text=Loc.F("L053", (android && i==3?0:v[i]*factors[i]), targets[i], max); }
+                info.Foreground=ok?Accent:Brushes.Salmon; progress.Foreground=info.Foreground; progress.Value=Math.Min(200,sum);
+                for(int i=0;i<4;i++) { int max=Math.Max(0,200-sum+v[i]); bool fieldOk=parsed[i] && v[i]<=max; fields[i].BorderBrush=fieldOk?Paint(61,88,112):Brushes.Salmon; hints[i].Foreground=fieldOk?Accent:Brushes.Salmon; hints[i].Text=Loc.F("L053", (android && i==3?0:v[i]*factors[i]), targets[i], max); }
                 return ok;
             }
             magFields = fields; unitBoxes = boxes;
@@ -327,7 +344,7 @@ namespace PioneerPlanner.Views
                 character.MagDef=v[0]; character.MagPow=v[1]; character.MagDex=v[2]; character.MagMind=v[3]; character.UnitIds=ids; savedGear=ReadGear(); refresh(); MessageBox.Show(shell,Loc.T("L088"));
             } catch(Exception ex) { MessageBox.Show(shell,ex.Message); } };
         }
-        private void BuildMaterials(StackPanel panel, StackPanel actions, Character character, Action refresh)
+        private void BuildMaterials(StackPanel panel, StackPanel actions, Character character, Action refresh, JsonElement natural, JsonElement caps)
         {
             bool android = MaterialInference.IsAndroid(character.ClassName);
             int limit = MaterialInference.CommonLimit(character.ClassName);
@@ -335,10 +352,40 @@ namespace PioneerPlanner.Views
             int[] initial = MaterialInference.Read(character);
             var fields = new TextBox[7];
             var limits = new TextBlock[7];
-            var summary = new TextBlock { Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,5) };
-            var summaryCard = new Border { Background=Paint(28,48,67), CornerRadius=new CornerRadius(8), Padding=new Thickness(12,7,12,8), Margin=new Thickness(0,0,0,8) };
-            var summaryPanel = new StackPanel(); summaryCard.Child=summaryPanel; summaryPanel.Children.Add(summary);
-            var progress = new ProgressBar { Minimum=0, Maximum=limit, Height=9, Foreground=Brushes.Cyan, Background=Paint(48,65,84) }; summaryPanel.Children.Add(progress); panel.Children.Add(summaryCard);
+            var before = MaterialDraft.Preview(character,natural,caps,initial);
+            var previews = new TextBlock[7];
+            var adds = new Button[7];
+            var removes = new Button[7];
+            var summary = new Grid { Margin = new Thickness(0,0,0,10) };
+            panel.Children.Add(summary);
+            Action<int?> Gauge(string caption,int maximum,Brush accent)
+            {
+                int column = summary.ColumnDefinitions.Count;
+                summary.ColumnDefinitions.Add(new ColumnDefinition());
+                var content = new StackPanel();
+                var label = new TextBlock { Text=caption, Foreground=Paint(190,207,224), FontSize=13 };
+                var total = new TextBlock { FontSize=16, FontWeight=FontWeights.SemiBold, Margin=new Thickness(0,2,0,6), TextWrapping=TextWrapping.Wrap };
+                var bar = new ProgressBar { Maximum=maximum, Height=7, Background=Paint(48,65,84) };
+                System.Windows.Automation.AutomationProperties.SetName(bar,caption);
+                content.Children.Add(label); content.Children.Add(total); content.Children.Add(bar);
+                var card = new Border { Background=Paint(28,48,67), CornerRadius=new CornerRadius(8),
+                    Padding=new Thickness(12,8,12,10), Margin=new Thickness(0,0,6,0), Child=content };
+                Grid.SetColumn(card,column); summary.Children.Add(card);
+                return value =>
+                {
+                    bool ok = value.HasValue && value.Value <= maximum;
+                    total.Foreground = bar.Foreground = ok ? accent : Brushes.Salmon;
+                    bar.Value = Math.Min(maximum,value ?? 0);
+                    bar.Visibility = value.HasValue ? Visibility.Visible : Visibility.Hidden;
+                    total.Text = value is int n ? $"{n}/{maximum}  ·  " +
+                        Loc.F(ok ? "L056" : "L057",Math.Abs(maximum-n)) : Loc.T("Sheet.Invalid");
+                };
+            }
+            var common = Gauge(Loc.T("Character.CommonMaterials"),limit,Accent);
+            var hp = Gauge("HP",125,Paint(101,224,177));
+            var tp = android ? null : Gauge("TP",125,Paint(185,163,250));
+            var status = new TextBlock { TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,4,0,8), FontSize=13 };
+            panel.Children.Add(status);
             var materialGrid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
             panel.Children.Add(materialGrid);
             // Reflow existing controls rather than rebuilding the form and losing edits.
@@ -350,59 +397,78 @@ namespace PioneerPlanner.Views
             for (int i = 0; i < names.Length; i++)
             {
                 var row = new DockPanel { Margin = new Thickness(0) };
-                var field = new TextBox { Text = initial[i].ToString(), Width = 80, Padding = new Thickness(5), IsEnabled = !(android && (i == 1 || i == 6)) };
-                StyleField(field); field.Padding = new Thickness(8,3,8,3); field.MinHeight = 32; field.VerticalAlignment = VerticalAlignment.Center; field.Margin = new Thickness(8,0,0,0); fields[i] = field;
-                DockPanel.SetDock(field, Dock.Right);
-                row.Children.Add(field);
+                var field = new TextBox { Text=initial[i].ToString(), Width=64, IsEnabled=!(android && i is 1 or 6),
+                    VerticalContentAlignment=VerticalAlignment.Center, TextAlignment=TextAlignment.Center, MinHeight=32, Margin=new Thickness(4,0,4,0) };
+                StyleField(field); field.Padding=new Thickness(4,3,4,3); fields[i]=field;
+                System.Windows.Automation.AutomationProperties.SetName(field,names[i]);
+                var stepper = new StackPanel { Orientation=Orientation.Horizontal, VerticalAlignment=VerticalAlignment.Center, Margin=new Thickness(8,0,0,0) };
+                DockPanel.SetDock(stepper,Dock.Right);
+                row.Children.Add(stepper);
+                int index = i;
+                Button Step(int delta)
+                {
+                    string caption = Loc.F(delta > 0 ? "Sheet.Add" : "Sheet.Subtract",names[index]);
+                    var button = new Button { Content=delta > 0 ? "+" : "−", Width=32, MinHeight=32, FontSize=17,
+                        Margin=new Thickness(0), Padding=new Thickness(0), ToolTip=caption };
+                    System.Windows.Automation.AutomationProperties.SetName(button,caption);
+                    button.Click += (_,_) =>
+                    {
+                        if (button.IsEnabled && int.TryParse(field.Text,out int n)) field.Text=(n+delta).ToString();
+                    };
+                    return button;
+                }
+                stepper.Children.Add(removes[i]=Step(-1));
+                stepper.Children.Add(field);
+                stepper.Children.Add(adds[i]=Step(1));
                 var label = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 label.Children.Add(new TextBlock { Text = names[i], Foreground = Brushes.White });
-                limits[i] = new TextBlock { Foreground = Brushes.Cyan, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+                limits[i] = new TextBlock { Foreground = Accent, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+                previews[i] = new TextBlock { FontSize=13, TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,2,0,0) };
+                label.Children.Add(previews[i]);
                 label.Children.Add(limits[i]);
                 row.Children.Add(label);
                 materialGrid.Children.Add(new Border { Child=row, Background=Paint(25,42,60), CornerRadius=new CornerRadius(8), Padding=new Thickness(10,5,10,5), Margin=new Thickness(0,0,6,6) });
             }
             var save = new Button { Content = Loc.T("L089"), Padding = new Thickness(12,7,12,7) };
-            StyleButton(save,true); actions.Children.Add(save);
+            StyleSave(save); actions.Children.Add(save);
             int[] values = new int[7];
-            bool Validate()
-            {
-                bool valid = true;
-                for (int i = 0; i < 7; i++)
-                {
-                    int max = i < 5 ? limit : 125;
-                    if (android && (i == 1 || i == 6)) max = 0;
-                    if (!int.TryParse(fields[i].Text, out values[i]) || values[i] < 0 || values[i] > max)
-                    {
-                        values[i] = 0;
-                        valid = false;
-                    }
-                }
-                int total = values.Take(5).Sum();
-                for (int i = 0; i < 7; i++)
-                {
-                    int max = i < 5 ? Math.Max(0, limit - (total - values[i])) : 125;
-                    if (android && (i == 1 || i == 6)) max = 0;
-                    bool ok = int.TryParse(fields[i].Text, out int entered) && entered >= 0 && entered <= max;
-                    limits[i].Text = !fields[i].IsEnabled ? Loc.T("L090") :
-                        Loc.F("L054", max, Math.Max(0, max - values[i]));
-                    limits[i].Foreground = ok ? Brushes.Cyan : Brushes.Salmon;
-                    fields[i].BorderBrush = ok ? Paint(61,88,112) : Brushes.Salmon;
-                    valid &= ok;
-                }
-                valid &= total <= limit;
-                progress.Value = Math.Min(limit,total); progress.Foreground = valid ? Brushes.Cyan : Brushes.Salmon;
-                summary.Foreground = valid ? Brushes.Cyan : Brushes.Salmon;
-                summary.Text = Loc.F("L055", total, limit) +
-                    (total <= limit ? Loc.F("L056", limit-total) : Loc.F("L057", total-limit)) +
-                    Loc.F("L058", values[5], 125-values[5]) +
-                    (android ? Loc.T("L101") : Loc.F("L059", values[6], 125-values[6])) +
-                    (valid ? "" : Loc.T("L102"));
-                return valid;
-            }
             materialFields = fields;
             string[] ReadMaterials() => fields.Select(f => f.Text).ToArray();
             var savedMaterials = ReadMaterials();
             materialsChanged = () => !savedMaterials.SequenceEqual(ReadMaterials());
+            bool Validate()
+            {
+                var draft = new MaterialDraft(character.ClassName,ReadMaterials());
+                values = draft.Values;
+                common(draft.CommonUsed);
+                hp(draft.Parsed[5] ? values[5] : null);
+                tp?.Invoke(draft.Parsed[6] ? values[6] : null);
+                var after = draft.IsValid ? MaterialDraft.Preview(character,natural,caps,values) : null;
+                status.Foreground = !draft.IsValid ? Brushes.Salmon : materialsChanged() ? Paint(255,209,127) : Paint(190,207,224);
+                status.Text = !draft.IsValid ? Loc.T("L102").Trim() :
+                    Loc.T(materialsChanged() ? "Sheet.Draft" : "Sheet.Saved") + "  ·  " + Loc.F("Sheet.Scope",character.Level);
+                for (int i=0;i<7;i++)
+                {
+                    bool enabled = fields[i].IsEnabled;
+                    bool ok = draft.WithinLimit(i);
+                    adds[i].IsEnabled = enabled && draft.CanAdd(i);
+                    removes[i].IsEnabled = enabled && draft.CanSubtract(i);
+                    limits[i].Text = !enabled ? Loc.T("L090") :
+                        !ok ? Loc.F("Sheet.Range",draft.Maximum[i]) :
+                        i < 5 && !draft.CommonUsed.HasValue ? "—" : Loc.F("Sheet.Room",draft.Maximum[i]-values[i]);
+                    limits[i].Foreground = ok ? Paint(174,199,221) : Brushes.Salmon;
+                    fields[i].BorderBrush = ok ? Paint(61,88,112) : Brushes.Salmon;
+                    var line = previews[i];
+                    line.Visibility = enabled && after != null ? Visibility.Visible : Visibility.Collapsed;
+                    if (!enabled || after == null) continue;
+                    var (effective,excess) = after[i];
+                    int original = before[i].Effective;
+                    line.Foreground = excess > 0 ? Paint(255,189,136) : effective != original ? Accent : Paint(190,207,224);
+                    line.Text = MaterialInference.Keys[i] + " " + (original == effective ? $"{effective}" : $"{original} → {effective}");
+                    if (excess > 0) line.Text += "  ·  " + Loc.F("Character.ExcessPoints",excess);
+                }
+                return draft.IsValid;
+            }
             void Persist(int[] counts)
             {
                 var service = shell.Characters;
@@ -411,6 +477,7 @@ namespace PioneerPlanner.Views
                 MaterialInference.Apply(stored, counts);
                 service.UpdateCharacter(stored);
                 MaterialInference.Apply(character, counts);
+                before = MaterialDraft.Preview(character,natural,caps,counts);
             }
             var infer = new Button { Content = Loc.T("L091"), Padding = new Thickness(12,6,12,6), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0) };
             panel.Children.Insert(1, infer);
@@ -419,14 +486,10 @@ namespace PioneerPlanner.Views
             {
                 try
                 {
-                    using var data = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "characters.json")));
-                    var cls = data.RootElement.GetProperty("classes").EnumerateArray().First(c => c.GetProperty("class").GetString() == character.ClassName);
-                    var natural = cls.GetProperty("levels").EnumerateArray().First(l => l.GetProperty("level").GetInt32() == character.Level).GetProperty("statsDisplay");
-                    var caps = cls.GetProperty("maxStatsDisplay");
                     var dialog = new Window { Title = Loc.T("L092"), Width = 800, Height = 540, MinWidth = 440, MinHeight = 380, Owner = shell, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Paint(11,18,32), Foreground = Brushes.White, FontFamily = new FontFamily("Segoe UI"), FontSize = 14 };
                     var root = new DockPanel { Margin = new Thickness(16) }; dialog.Content = root;
                     var heading = new StackPanel { Margin = new Thickness(0,0,0,8) };
-                    heading.Children.Add(new TextBlock { Text = Loc.T("L092"), Foreground = Paint(99,216,240), FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+                    heading.Children.Add(new TextBlock { Text = Loc.T("L092"), Foreground = Accent, FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
                     heading.Children.Add(Identity(character));
                     DockPanel.SetDock(heading,Dock.Top); root.Children.Add(heading);
                     var footer = new StackPanel { Margin = new Thickness(0,8,0,0) };
@@ -434,7 +497,7 @@ namespace PioneerPlanner.Views
                     footer.Children.Add(error);
                     var actionsRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
                     var cancel = new Button { Content = Loc.T("L028"), IsCancel = true };
-                    var calc = new Button { Content = Loc.T("Character.CalculateSave"), IsDefault = true }; StyleButton(calc,true);
+                    var calc = new Button { Content = Loc.T("Character.CalculateSave"), IsDefault = true }; StyleSave(calc);
                     actionsRow.Children.Add(cancel); actionsRow.Children.Add(calc); footer.Children.Add(actionsRow);
                     DockPanel.SetDock(footer,Dock.Bottom); root.Children.Add(footer);
                     var content = new StackPanel();
@@ -506,6 +569,7 @@ namespace PioneerPlanner.Views
                 {
                     Persist(values);
                     savedMaterials = ReadMaterials();
+                    save.IsEnabled = Validate();
                     refresh();
                     MessageBox.Show(shell, Loc.T("L099"));
                 }

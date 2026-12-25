@@ -38,26 +38,61 @@ public class SettingsWindow : Window
     {
         Title = Loc.T("L001"); Width=480; SizeToContent=SizeToContent.Height; ResizeMode=ResizeMode.NoResize;
         WindowStartupLocation=WindowStartupLocation.CenterOwner; MaxHeight=SystemParameters.WorkArea.Height; Background=new SolidColorBrush(Color.FromRgb(11,18,32)); Foreground=Brushes.White;
-        var panel=new StackPanel { Margin=new Thickness(24) };
+        var panel=new StackPanel { Margin=new Thickness(22) };
+        void Divider() => panel.Children.Add(new Border { Background=new SolidColorBrush(Color.FromRgb(48,75,99)),
+            Height=1, Margin=new Thickness(0,16,0,12) });
         Content=new ScrollViewer { Content=panel, VerticalScrollBarVisibility=ScrollBarVisibility.Auto, HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled };
         panel.Children.Add(new TextBlock { Text=Loc.T("L104"), Foreground=Brushes.White, FontSize=18, Margin=new Thickness(0,0,0,16) });
         var choice=new ComboBox { ItemsSource=new[]{"Français","English"}, SelectedIndex=Loc.PreferredLanguage=="fr"?0:1, MinHeight=36, Foreground=Brushes.White }; panel.Children.Add(choice);
         var apply=new Button { Content=Loc.T("L105"), Margin=new Thickness(0,16,0,0), MinHeight=36 }; panel.Children.Add(apply);
-        panel.Children.Add(new Separator { Margin = new Thickness(0,20,0,14) });
+        ActionIcon.Apply(apply, "IconCheck");
+        Divider();
+        var sizeTitle = new TextBlock { Text=Loc.T("Display.Size"), FontSize=18, Foreground=Brushes.White };
+        panel.Children.Add(sizeTitle);
+        var sizeHint = new TextBlock { TextWrapping=TextWrapping.Wrap, Foreground=Brushes.LightGray, Margin=new Thickness(0,8,0,10) };
+        panel.Children.Add(sizeHint);
+        var sizeChoice = new ComboBox { ItemsSource=new[] { Loc.T("Display.Compact"), Loc.T("Display.Standard"), Loc.T("Display.Comfort") }, MinHeight=36 };
+        System.Windows.Automation.AutomationProperties.SetLabeledBy(sizeChoice, sizeTitle);
+        panel.Children.Add(sizeChoice);
+        var sizeApply = new Button { Content=Loc.T("Display.Apply"), MinHeight=36, Margin=new Thickness(0,8,0,0) };
+        ActionIcon.Apply(sizeApply, "IconCheck", "PioneerPrimary");
+        panel.Children.Add(sizeApply);
+        void RefreshSize()
+        {
+            if (Owner is not MainWindow shell) return;
+            sizeChoice.SelectedIndex = (int)shell.CurrentSize;
+            sizeChoice.IsEnabled = shell.CanSaveSize;
+            sizeHint.Text = Loc.T(shell.CanSaveSize ? "Display.Hint" : "Display.Pending");
+            sizeApply.IsEnabled = false;
+        }
+        Loaded += (_, _) => RefreshSize();
+        sizeChoice.SelectionChanged += (_, _) =>
+            sizeApply.IsEnabled = Owner is MainWindow shell && shell.CanSaveSize &&
+                sizeChoice.SelectedIndex >= 0 && sizeChoice.SelectedIndex != (int)shell.CurrentSize;
+        sizeApply.Click += (_, _) =>
+        {
+            if (Owner is MainWindow shell && !shell.TryApplySize((InterfaceSize)sizeChoice.SelectedIndex))
+                MessageBox.Show(this, Loc.T("Display.Failed"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            RefreshSize();
+        };
+        Divider();
         panel.Children.Add(new TextBlock { Text=Loc.T("InterfaceReset.Title"), FontSize=18, Foreground=Brushes.White });
         panel.Children.Add(new TextBlock { Text=Loc.T("InterfaceReset.Hint"), TextWrapping=TextWrapping.Wrap, Foreground=Brushes.LightGray, Margin=new Thickness(0,8,0,10) });
         var resetInterface = new Button { Content=Loc.T("InterfaceReset.Button"), MinHeight=36 };
-        resetInterface.Click += (_,_) => ResetInterface();
+        ActionIcon.Apply(resetInterface, "IconReset");
+        resetInterface.Click += (_,_) => { ResetInterface(); if (Owner is MainWindow { CanSaveSize: false }) RefreshSize(); };
         panel.Children.Add(resetInterface);
-        panel.Children.Add(new Separator { Margin = new Thickness(0,20,0,14) });
+        Divider();
         panel.Children.Add(new TextBlock { Text=Loc.T("Backup.Title"), FontSize=18, Foreground=Brushes.White });
         panel.Children.Add(new TextBlock { Text=Loc.T("Backup.Hint"), TextWrapping=TextWrapping.Wrap, Foreground=Brushes.LightGray, Margin=new Thickness(0,8,0,10) });
         var export=new Button { Content=Loc.T("Backup.Export"), MinHeight=36 };
         var import=new Button { Content=Loc.T("Backup.Import"), MinHeight=36, Margin=new Thickness(0,8,0,0) };
+        ActionIcon.Apply(export, "IconExport");
+        ActionIcon.Apply(import, "IconOpen");
         panel.Children.Add(export); panel.Children.Add(import);
         export.Click+=(_,_)=>ExportBackup();
         import.Click+=(_,_)=>RestoreBackup();
-        panel.Children.Add(new Separator { Margin = new Thickness(0,20,0,14) });
+        Divider();
         panel.Children.Add(new TextBlock { Text=Loc.T("Diagnostics.Title"), FontSize=18, Foreground=Brushes.White });
         panel.Children.Add(new TextBlock { Text=Loc.T("Diagnostics.SettingsHint"), TextWrapping=TextWrapping.Wrap, Foreground=Brushes.LightGray, Margin=new Thickness(0,8,0,10) });
         var diagnostics = new Button { Content=Loc.T("Diagnostics.Title"), MinHeight=36 };

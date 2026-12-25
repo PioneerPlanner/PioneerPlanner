@@ -25,16 +25,23 @@ namespace PioneerPlanner
         private EncyclopediaPreviewWindow? _referencePreview;
         private EncyclopediaCatalog LoadItems() => _itemCatalog ??= new GameDataService().LoadItemCatalog();
         private EnemyCatalog LoadEnemies() => _enemyCatalog ??= EnemyCatalog.Load(System.IO.Path.Combine(AppContext.BaseDirectory, "Data", "enemies.json"));
-        private enum Page { Home, Characters, Items, Enemies, Sheet, Optimizer, Mags, Drops }
+        private enum Page { Home, Characters, Items, Enemies, Sheet, Optimizer, Mags, Drops, Techniques, Shops }
         public MainWindow() : this(new CharacterService(), new EncyclopediaLayoutPreferences(LocalBackupService.Root),
-            new WindowPlacementPreferences(LocalBackupService.Root), new DisplayPreferences(LocalBackupService.Root)) { }
+            new WindowPlacementPreferences(LocalBackupService.Root), new DisplayPreferences(LocalBackupService.Root), LocalBackupService.Root) { }
         internal MainWindow(CharacterService service, EncyclopediaLayoutPreferences? layoutPreferences = null,
-            WindowPlacementPreferences? windowPreferences = null, DisplayPreferences? displayPreferences = null)
+            WindowPlacementPreferences? windowPreferences = null, DisplayPreferences? displayPreferences = null, string? profileRoot = null)
         {
+            _profileRoot = profileRoot;
+            _lastSheetId = displayPreferences?.LoadLastSheet();
             _layoutPreferences = layoutPreferences;
             _windowPreferences = windowPreferences;
             _displayPreferences = displayPreferences;
             InitializeComponent();
+            var area = SystemParameters.WorkArea;
+            (Width, Height) = ShellDisplaySettings.InitialSize(area.Width, area.Height);
+            CurrentSize = _displayPreferences?.LoadSize() ?? InterfaceSize.Standard;
+            SizeChanged += (_, _) => UpdateScale();
+            UpdateScale();
             if (_windowPreferences?.Load() is { } savedWindow)
                 SourceInitialized += (_, _) => MainWindowPlacement.Restore(this, savedWindow);
             // Display the build version from the project metadata; omit a possible Git commit suffix.
@@ -44,8 +51,28 @@ namespace PioneerPlanner
             _session.Changed += UpdateRunning;
             foreach (var name in GameConstants.Classes) ClassFilter.Items.Add(new ComboBoxItem { Content = name });
             _ready = true;
+            UpdateHomeTools();
+            ContentRendered += OnFirstRender;
             RefreshCharacters();
         }
+        internal InterfaceSize CurrentSize { get; private set; }
+        internal bool CanSaveSize => !_interfaceResetPending && _displayPreferences != null;
+
+        internal bool TryApplySize(InterfaceSize size)
+        {
+            if (!CanSaveSize || !_displayPreferences!.SaveSize(size)) return false;
+            CurrentSize = size;
+            UpdateScale();
+            return true;
+        }
+
+        private void UpdateScale()
+        {
+            double factor = ShellDisplaySettings.FitScale(CurrentSize, ActualWidth, ActualHeight);
+            if (ShellLayout.LayoutTransform.Value.M11 == factor) return;
+            ShellLayout.LayoutTransform = factor == 1 ? Transform.Identity : new ScaleTransform(factor, factor);
+        }
+
         private void Mags_Click(object sender, RoutedEventArgs e)
         {
             OpenMags();
@@ -65,6 +92,8 @@ namespace PioneerPlanner
                 {
                     (ItemsHost.Content as ItemEncyclopediaView)?.RefreshLanguage();
                     (EnemiesHost.Content as EnemyEncyclopediaView)?.RefreshLanguage();
+                    (TechniquesHost.Content as TechniqueEncyclopediaView)?.RefreshLanguage();
+                    (ShopsHost.Content as ShopEncyclopediaView)?.RefreshLanguage();
                     (DropsHost.Content as DropTableWorkspace)?.RefreshLanguage();
                     _referencePreview?.RefreshLanguage();
                 }
@@ -111,6 +140,7 @@ namespace PioneerPlanner
                     view.RestoreDisplay(_displayPreferences?.LoadItems());
                     view.EnemyRequested += OpenEnemyReference;
                     view.ItemRequested += id => OpenReferencePreview((preview, mode) => preview.TryPresentItem(id, mode));
+                    ConnectShopLink(view);
                     ItemsHost.Content = view;
                 }
                 catch (Exception ex)
@@ -121,6 +151,93 @@ namespace PioneerPlanner
                 }
             }
             return view;
+        }
+        private FarmCollection? _farmCollection;
+        private ShopCatalog? _shopLinks;
+        private ShopCatalog ShopLinks => _shopLinks ??= ShopCatalog.Load(
+            System.IO.Path.Combine(AppContext.BaseDirectory, "Data"), id => LoadItems().Find(id)?.Parameters);
+        private void ConnectShopLink(ItemEncyclopediaView view)
+        {
+            view.CanOpenShop = id => ShopLinks.FindKind(id).HasValue;
+            view.ShopRequested += OpenShopOffer;
+            view.RefreshShopLink();
+            view.ConnectCollection(SharedFarmCollection);
+            view.FarmRequested += OpenFarmObjective;
+        }
+        private void OpenFarmObjective(string id)
+        {
+            OpenFarm(FarmPage.Goals, id);
+            Activate();
+        }
+        private void OpenShopOffer(string id)
+        {
+            if (ShopLinks.FindKind(id) is not ShopKind kind)
+            {
+                MessageBox.Show(this, Loc.T("Links.NoShop"));
+                return;
+            }
+            Shops_Click(this, new RoutedEventArgs());
+            if (ShopsHost.Content is ShopEncyclopediaView view) view.NavigateToOffer(id, kind);
+            Activate();
+        }
+        private void OpenTechniqueDisk(string id)
+        {
+            Techniques_Click(this, new RoutedEventArgs());
+            if (TechniquesHost.Content is TechniqueEncyclopediaView view) view.NavigateToDisk(id);
+        }
+        private void Techniques_Click(object sender, RoutedEventArgs e)
+        {
+            if (TechniquesHost.Content is not TechniqueEncyclopediaView view)
+            {
+                try
+                {
+                    var folder = System.IO.Path.Combine(AppContext.BaseDirectory, "Data");
+                    TechniqueGuide? guide = null;
+                    try { guide = new TechniqueGuide(LoadItems(), ShopLinks); }
+                    catch (Exception error) when (error is System.IO.IOException or System.IO.InvalidDataException
+                        or UnauthorizedAccessException or System.Text.Json.JsonException or KeyNotFoundException
+                        or InvalidOperationException or FormatException)
+                    {
+                        // The class and disk tables remain usable without the optional item catalog.
+                        System.Diagnostics.Debug.WriteLine(error.Message);
+                    }
+                    view = new TechniqueEncyclopediaView(TechniqueCatalog.Load(folder), guide);
+                    view.ItemRequested += id => OpenReferencePreview((preview, mode) => preview.TryPresentItem(id, mode));
+                    view.ShopRequested += OpenShopOffer;
+                    TechniquesHost.Content = view;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, Loc.T("Tech.LoadError") + "\n" + ex.GetBaseException().Message,
+                        Loc.T("Tech.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+            }
+            ShowPage(Page.Techniques);
+            view.FocusSearch();
+        }
+        private void Shops_Click(object sender, RoutedEventArgs e)
+        {
+            if (ShopsHost.Content is not ShopEncyclopediaView view)
+            {
+                try
+                {
+                    var items = LoadItems();
+                    var folder = System.IO.Path.Combine(AppContext.BaseDirectory, "Data");
+                    view = new ShopEncyclopediaView(folder, items);
+                    view.ItemRequested += id => OpenReferencePreview((preview, mode) => preview.TryPresentItem(id, mode));
+                    view.TechniqueRequested += OpenTechniqueDisk;
+                    ShopsHost.Content = view;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, Loc.T("Shop.LoadError") + "\n" + ex.GetBaseException().Message,
+                        Loc.T("Shop.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+            }
+            ShowPage(Page.Shops);
+            view.FocusSearch();
         }
         private void Enemies_Click(object sender, RoutedEventArgs e)
         {
@@ -157,19 +274,22 @@ namespace PioneerPlanner
             }
             return view;
         }
-        private void Drops_Click(object sender, RoutedEventArgs e)
+        private void Drops_Click(object sender, RoutedEventArgs e) => OpenFarm(FarmPage.Table);
+
+        private void OpenFarm(FarmPage target, string? objectiveId = null)
         {
             if (DropsHost.Content is not DropTableWorkspace)
             {
                 try
                 {
-                    var items = LoadItems();
-                    if (!items.Drops.Available)
+                    var catalog = LoadDropCatalog();
+                    if (catalog == null)
                     {
                         MessageBox.Show(this, Loc.T("Drops.Unavailable"), Loc.T("Farm.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                         return;
                     }
-                    var workspace = new DropTableWorkspace(new DropTableCatalog(items, LoadEnemies()), new FarmCollection(LocalBackupService.Root));
+                    var workspace = new DropTableWorkspace(catalog, SharedFarmCollection);
+                    workspace.PageChanged += UpdateFarmNavigation;
                     workspace.EnemyRequested += r => OpenReference(r, enemy: true, modeOverride: 0);
                     workspace.ItemRequested += r => OpenReference(r, enemy: false, modeOverride: 0);
                     DropsHost.Content = workspace;
@@ -181,6 +301,9 @@ namespace PioneerPlanner
                     return;
                 }
             }
+            var farm = (DropTableWorkspace)DropsHost.Content;
+            if (objectiveId == null) farm.Navigate(target);
+            else farm.NavigateToObjective(objectiveId);
             ShowPage(Page.Drops);
         }
         private void OpenEnemyReference(DropReference reference) => OpenReference(reference, enemy: true);
@@ -203,6 +326,7 @@ namespace PioneerPlanner
                     };
                     // The existing item view uses several styles defined on MainWindow.
                     preview.Resources.MergedDictionaries.Add(Resources);
+                    preview.ItemViewCreated += ConnectShopLink;
                 }
                 int mode = modeOverride ?? (EnemiesHost.Content as EnemyEncyclopediaView)?.CurrentModeIndex ?? 0;
                 if (!present(preview, mode))
@@ -233,6 +357,10 @@ namespace PioneerPlanner
             RosterScroll.Visibility = Visible(page == Page.Characters);
             ItemsHost.Visibility = Visible(page == Page.Items);
             EnemiesHost.Visibility = Visible(page == Page.Enemies);
+            TechniquesHost.Visibility = Visible(page == Page.Techniques);
+            if (page == Page.Techniques && TechniquesHost.Content is TechniqueEncyclopediaView techniques)
+                techniques.BindSimulation(_rosterAvailable ? _characters : [], LoadEnemies);
+            ShopsHost.Visibility = Visible(page == Page.Shops);
             DropsHost.Visibility = Visible(page == Page.Drops);
             ToolsHost.Visibility = Visible(page is Page.Sheet or Page.Optimizer or Page.Mags);
             foreach (ToolSurface host in ToolsHost.Children)
@@ -243,15 +371,16 @@ namespace PioneerPlanner
                     Page.Mags => host.Child == _mags,
                     _ => false
                 });
-            var active = (Brush)new BrushConverter().ConvertFromString("#20465C")!;
-            var inactive = (Brush)new BrushConverter().ConvertFromString("#182638")!;
-            var accent = (Brush)new BrushConverter().ConvertFromString("#5DE0F5")!;
-            var normal = (Brush)new BrushConverter().ConvertFromString("#D9E7F5")!;
-            foreach (var (button, target) in new[] { (HomeNav, Page.Home), (CharactersNav, Page.Characters), (ItemsNav, Page.Items), (EnemiesNav, Page.Enemies),
-                (SheetNav, Page.Sheet), (OptimizerNav, Page.Optimizer), (MagsNav, Page.Mags), (DropsNav, Page.Drops) })
+            foreach (var (button, target) in new[] { (HomeNav, Page.Home), (CharactersNav, Page.Characters),
+                (ItemsNav, Page.Items), (EnemiesNav, Page.Enemies), (TechniquesNav, Page.Techniques),
+                (ShopsNav, Page.Shops), (SheetNav, Page.Sheet), (OptimizerNav, Page.Optimizer), (MagsNav, Page.Mags) })
+                button.Tag = page == target ? "Current" : null;
+            UpdateFarmNavigation();
+            if (page == Page.Home)
             {
-                button.Background = page == target ? active : inactive;
-                button.Foreground = page == target ? accent : normal;
+                UpdateHomeCharacter();
+                UpdateHomeTools();
+                UpdateHomeFarm();
             }
         }
         private void Filter_Changed(object sender, RoutedEventArgs e)
@@ -277,6 +406,7 @@ namespace PioneerPlanner
             try
             {
                 _characters = _characterService.LoadCharacters();
+                _rosterAvailable = true;
                 _optimizer?.SyncProfiles(_characters);
                 foreach (var character in _characters)
                     if (_sheets.TryGetValue(character.Id, out var sheet)) sheet.SyncGoal(character.TargetBuild);
@@ -285,7 +415,14 @@ namespace PioneerPlanner
                 BuildCount.Text = _characters.Count(c => !string.IsNullOrWhiteSpace(c.TargetBuild)).ToString("N0");
                 ApplyFilters();
             }
-            catch (Exception ex) { MessageBox.Show(this, Loc.T("L033") + ex.Message); }
+            catch (Exception ex)
+            {
+                _rosterAvailable = false;
+                CharacterCount.Text = MaxLevelCount.Text = BuildCount.Text = "—";
+                MessageBox.Show(this, Loc.T("L033") + ex.Message);
+            }
+            UpdateHomeCharacter();
+            UpdateHomeTools();
         }
         private void CreateCharacter_Click(object sender, RoutedEventArgs e)
         {

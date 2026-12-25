@@ -1,0 +1,146 @@
+<UserControl x:Class="PioneerPlanner.Views.TechniqueEncyclopediaView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:views="clr-namespace:PioneerPlanner.Views"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ FontFamily="Segoe UI" FontSize="13" Foreground="#D9E7F5">
+ <UserControl.Resources>
+  <Style x:Key="Panel" TargetType="Border">
+   <Setter Property="Background" Value="#142235"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Padding" Value="12"/>
+  </Style>
+  <Style x:Key="Heading" TargetType="TextBlock">
+   <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#D9E7F5"/><Setter Property="FontSize" Value="15"/>
+   <Setter Property="Margin" Value="0,0,0,8"/><Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style x:Key="Label" TargetType="TextBlock">
+   <Setter Property="Foreground" Value="#9CB5CB"/><Setter Property="Margin" Value="0,10,0,4"/><Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style x:Key="Muted" TargetType="TextBlock">
+   <Setter Property="Foreground" Value="#9CB5CB"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="FontSize" Value="12"/>
+  </Style>
+  <Style x:Key="TechniqueRow" TargetType="ListBoxItem">
+   <Setter Property="Foreground" Value="#D9E7F5"/><Setter Property="Padding" Value="8,7"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+    <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#25435C"/></Trigger>
+     <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#20465C"/><Setter Property="Foreground" Value="#5DE0F5"/></Trigger>
+     <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Foreground" Value="#5DE0F5"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </UserControl.Resources>
+ <Grid Margin="18,16,16,16">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <StackPanel Margin="0,0,0,14">
+   <TextBlock Text="{DynamicResource Tech.Title}" Style="{StaticResource PioneerPageTitle}"/>
+   <TextBlock Text="{DynamicResource Tech.Intro}" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+   <views:ReferenceSearchBar x:Name="LinkedSearch" Margin="0,8,0,0"/>
+  </StackPanel>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="0.7*" MinWidth="135"/><ColumnDefinition Width="10"/>
+    <ColumnDefinition Width="0.85*" MinWidth="140"/><ColumnDefinition Width="10"/>
+    <ColumnDefinition Width="2.25*" MinWidth="330"/>
+   </Grid.ColumnDefinitions>
+   <Border Style="{StaticResource Panel}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+    <TextBlock Text="{DynamicResource Tech.Filters}" Style="{StaticResource Heading}"/>
+    <TextBlock Text="{DynamicResource Tech.Family}" Style="{StaticResource Label}"/>
+    <ComboBox x:Name="FamilyFilter" SelectionChanged="Browse_Changed" MaxDropDownHeight="300" AutomationProperties.Name="{DynamicResource Tech.Family}"/>
+    <TextBlock Text="{DynamicResource Tech.Class}" Style="{StaticResource Label}"/>
+    <ComboBox x:Name="ClassFilter" SelectionChanged="Browse_Changed" MaxDropDownHeight="360" AutomationProperties.Name="{DynamicResource Tech.Class}"/>
+    <Button Content="{DynamicResource Farm.Reset}" x:Name="ResetSearch" Click="Reset_Click" Margin="0,12,0,0" Height="Auto" Padding="8,6" HorizontalContentAlignment="Center"/>
+    <TextBlock Text="{DynamicResource Tech.ClassFilterHint}" Style="{StaticResource Muted}" Margin="0,12,0,0"/>
+    <Separator Margin="0,16,0,12" Background="#304B63"/>
+    <TextBlock Text="{DynamicResource Tech.DiskContext}" Style="{StaticResource Heading}"/>
+    <TextBlock Text="{DynamicResource Drops.Episode}" Style="{StaticResource Label}"/>
+    <ComboBox x:Name="EpisodeFilter" SelectionChanged="Source_Changed" AutomationProperties.Name="{DynamicResource Drops.Episode}"/>
+    <TextBlock Text="{DynamicResource Enemies.Mode}" Style="{StaticResource Label}"/>
+    <ComboBox x:Name="ModeFilter" SelectionChanged="Source_Changed" AutomationProperties.Name="{DynamicResource Enemies.Mode}"/>
+    <TextBlock Text="{DynamicResource Tech.TargetLevel}" Style="{StaticResource Label}"/>
+    <ComboBox x:Name="LevelFilter" SelectionChanged="Source_Changed" AutomationProperties.Name="{DynamicResource Tech.TargetLevel}" MaxDropDownHeight="300"/>
+    <CheckBox x:Name="ChanceToggle" Foreground="#D9E7F5"
+      IsChecked="True" Checked="Chance_Changed" Unchecked="Chance_Changed" Margin="0,12,0,0">
+      <TextBlock Text="{DynamicResource Tech.ShowChance}" TextWrapping="Wrap"/>
+    </CheckBox>
+    <TextBlock Text="{DynamicResource Tech.TargetHint}" Style="{StaticResource Muted}" Margin="0,12,0,0"/>
+   </StackPanel></ScrollViewer></Border>
+   <Border Grid.Column="2" Style="{StaticResource Panel}"><Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <StackPanel>
+     <TextBlock Text="{DynamicResource Tech.Nav}" Style="{StaticResource Heading}"/>
+     <DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource PioneerSearchClear}" Content="{DynamicResource Items.Clear}" Click="ClearSearch_Click"/><TextBox x:Name="SearchBox" Style="{DynamicResource PioneerSearchField}" Height="35" TextChanged="Search_Changed"
+       ToolTip="{DynamicResource Tech.Search}" AutomationProperties.Name="{DynamicResource Tech.Search}"/></DockPanel>
+     <TextBlock x:Name="CountLabel" Style="{StaticResource Muted}" Margin="0,8,0,8"/>
+    </StackPanel>
+    <ListBox x:Name="TechniqueList" Grid.Row="1" SelectionChanged="Technique_Changed" Background="Transparent" BorderThickness="0"
+       ItemContainerStyle="{StaticResource TechniqueRow}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+     <ListBox.ItemTemplate><DataTemplate><StackPanel>
+      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+      <TextBlock Text="{Binding Subtitle}" Foreground="#9CB5CB" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/>
+     </StackPanel></DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+   </Grid></Border>
+   <Border Grid.Column="4" Style="{StaticResource Panel}"><ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+    <TextBlock x:Name="EmptyMessage" Text="{DynamicResource Tech.Empty}" Style="{StaticResource Muted}" Visibility="Collapsed"/>
+    <StackPanel x:Name="Details">
+<DockPanel><Image x:Name="GameArt" DockPanel.Dock="Left" Visibility="Collapsed" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,6"/>     <TextBlock VerticalAlignment="Center" x:Name="DetailName" FontSize="23" FontWeight="Bold" Foreground="#5DE0F5" TextWrapping="Wrap"/></DockPanel>
+     <TextBlock x:Name="DetailMeta" Style="{StaticResource Muted}" Margin="0,4,0,8"/>
+     <Button Style="{DynamicResource PageAction}" Background="#20536A" BorderBrush="#4E9AB5" BorderThickness="1" Foreground="#E5F8FF" FontWeight="SemiBold" MinHeight="34" Content="{DynamicResource Links.Shop}" Click="Shop_Click" HorizontalAlignment="Left" Margin="0,0,0,8" Padding="14,7"/>
+     <TextBlock x:Name="Description" Foreground="#D9E7F5" TextWrapping="Wrap" Margin="0,0,0,15"/>
+     <TabControl x:Name="InfoTabs" Background="#142235" Foreground="#D9E7F5" BorderBrush="#304B63" Padding="8,10,8,8" HorizontalContentAlignment="Stretch">
+      <TabItem Header="{DynamicResource Tech.Stats}" Padding="9,7"><StackPanel>
+       <Border Background="#1B3549" CornerRadius="6" Padding="10" Margin="0,0,0,12">
+        <StackPanel>
+         <TextBlock x:Name="EffectSummary" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#78DFEF"/>
+         <TextBlock x:Name="Mechanic" TextWrapping="Wrap" Margin="0,6,0,0"/>
+         <TextBlock Text="{DynamicResource Tech.UnverifiedNote}" Foreground="#EBC886" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        </StackPanel>
+       </Border>
+     <TextBlock Text="{DynamicResource Tech.Caps}" Style="{StaticResource Heading}"/>
+     <UniformGrid x:Name="CapsGrid" Columns="4"/>
+     <TextBlock Text="{DynamicResource Tech.CapsNote}" Style="{StaticResource Muted}" Margin="0,6,0,16"/>
+       <TextBlock Text="{DynamicResource Tech.ByLevel}" Style="{StaticResource Heading}"/>
+       <TextBlock Text="{DynamicResource Tech.BandHint}" Style="{StaticResource Muted}" Margin="0,0,0,8"/>
+       <StackPanel x:Name="Levels"/>
+      </StackPanel></TabItem>
+      <TabItem Header="{DynamicResource Tech.Bonus}" Padding="9,7"><StackPanel>
+       <TextBlock Text="{DynamicResource Tech.Class}" Style="{StaticResource Heading}"/>
+       <TextBlock x:Name="ClassBoost" Foreground="#65E0B1" TextWrapping="Wrap" Margin="0,0,0,15"/>
+       <TextBlock Text="{DynamicResource Tech.Gear}" Style="{StaticResource Heading}"/>
+       <TextBlock Text="{DynamicResource Tech.GearHint}" Style="{StaticResource Muted}" Margin="0,0,0,8"/>
+       <StackPanel x:Name="Gear"/>
+      </StackPanel></TabItem>
+      <TabItem Header="Drops" Padding="9,7"><StackPanel>
+     <TextBlock Text="{DynamicResource Tech.DiskSources}" Style="{StaticResource Heading}"/>
+     <TextBlock x:Name="SourceContext" Style="{StaticResource Muted}" Margin="0,0,0,8"/>
+     <TextBlock x:Name="ChanceNote" Text="{DynamicResource Tech.ChanceNote}" Style="{StaticResource Muted}" Margin="0,0,0,8"/>
+     <Grid x:Name="SourcesGrid"/>
+     <TextBlock x:Name="SourceStatus" Style="{StaticResource Muted}" Margin="0,8,0,0"/>
+     <TextBlock Text="{DynamicResource Tech.SourceNote}" Style="{StaticResource Muted}" Margin="0,6,0,0"/>
+      </StackPanel></TabItem>
+      <TabItem Header="{DynamicResource Tech.Sim}" Padding="9,7">
+       <StackPanel>
+        <Border x:Name="SimCard" Background="#1B3549" CornerRadius="7" Padding="12">
+         <StackPanel>
+          <TextBlock x:Name="SimResult" FontWeight="SemiBold" FontSize="19" Foreground="#65E0B1" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+          <TextBlock x:Name="SimDetail" Foreground="#DAEAF6" TextWrapping="Wrap" Margin="0,5,0,0"/>
+         </StackPanel>
+        </Border>
+        <TextBlock x:Name="SimNote" TextWrapping="Wrap" Foreground="#EBC886" Margin="0,8,0,4"/>
+        <StackPanel x:Name="CasterPanel" Margin="0,0,6,6"><TextBlock x:Name="CasterCaption" Style="{StaticResource Label}"/><ComboBox x:Name="Caster" AutomationProperties.Name="{Binding Text,ElementName=CasterCaption}"  /></StackPanel><UniformGrid Columns="2"><StackPanel x:Name="SimLevelPanel" Margin="0,0,6,6"><TextBlock x:Name="SimLevelCaption" Style="{StaticResource Label}"/><ComboBox x:Name="SimLevel" AutomationProperties.Name="{Binding Text,ElementName=SimLevelCaption}"  /></StackPanel><StackPanel x:Name="SimMstPanel" Margin="0,0,6,6"><TextBlock x:Name="SimMstCaption" Style="{StaticResource Label}"/><TextBox x:Name="SimMst" AutomationProperties.Name="{Binding Text,ElementName=SimMstCaption}" Style="{DynamicResource PioneerSearchField}" MaxLength="6" /></StackPanel></UniformGrid>
+<StackPanel x:Name="SimDifficultyPanel" Margin="0,0,6,6"><TextBlock x:Name="SimDifficultyCaption" Style="{StaticResource Label}"/><ComboBox x:Name="SimDifficulty" AutomationProperties.Name="{Binding Text,ElementName=SimDifficultyCaption}"  /></StackPanel><StackPanel x:Name="SimEnemyPanel" Margin="0,0,6,6"><TextBlock x:Name="SimEnemyCaption" Style="{StaticResource Label}"/><ComboBox x:Name="SimEnemy" AutomationProperties.Name="{Binding Text,ElementName=SimEnemyCaption}" MaxDropDownHeight="300" /></StackPanel><CheckBox x:Name="Neutral" Foreground="#DAEAF6" Margin="0,6,0,4"><TextBlock x:Name="NeutralText" TextWrapping="Wrap"/></CheckBox>
+        <UniformGrid Columns="2"><StackPanel x:Name="SimResistancePanel" Margin="0,0,6,6"><TextBlock x:Name="SimResistanceCaption" Style="{StaticResource Label}"/><TextBox x:Name="SimResistance" AutomationProperties.Name="{Binding Text,ElementName=SimResistanceCaption}" Style="{DynamicResource PioneerSearchField}" MaxLength="6" /></StackPanel><StackPanel x:Name="SimPowerPanel" Margin="0,0,6,6"><TextBlock x:Name="SimPowerCaption" Style="{StaticResource Label}"/><TextBox x:Name="SimPower" AutomationProperties.Name="{Binding Text,ElementName=SimPowerCaption}" Style="{DynamicResource PioneerSearchField}" MaxLength="6" /></StackPanel></UniformGrid>
+<UniformGrid Columns="2"><StackPanel x:Name="SimWeaponPanel" Margin="0,0,6,6"><TextBlock x:Name="SimWeaponCaption" Style="{StaticResource Label}"/><ComboBox x:Name="SimWeapon" AutomationProperties.Name="{Binding Text,ElementName=SimWeaponCaption}"  /></StackPanel><StackPanel x:Name="SimShieldPanel" Margin="0,0,6,6"><TextBlock x:Name="SimShieldCaption" Style="{StaticResource Label}"/><ComboBox x:Name="SimShield" AutomationProperties.Name="{Binding Text,ElementName=SimShieldCaption}"  /></StackPanel></UniformGrid>
+<StackPanel x:Name="SimExtraPanel" Margin="0,0,6,6"><TextBlock x:Name="SimExtraCaption" Style="{StaticResource Label}"/><TextBox x:Name="SimExtra" AutomationProperties.Name="{Binding Text,ElementName=SimExtraCaption}" Style="{DynamicResource PioneerSearchField}" MaxLength="6" /></StackPanel>
+        <WrapPanel>
+         <Button x:Name="SimCalculate" Style="{DynamicResource PioneerPrimary}" MinWidth="135" Margin="0,8,8,4"/>
+         <Button x:Name="SimReset" Content="{DynamicResource Farm.Reset}" HorizontalAlignment="Left" Margin="0,8,0,4"/>
+        </WrapPanel>
+       </StackPanel>
+      </TabItem>
+     </TabControl>
+    </StackPanel>
+   </StackPanel></ScrollViewer></Border>
+  </Grid>
+ </Grid>
+</UserControl>

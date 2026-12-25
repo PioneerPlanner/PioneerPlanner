@@ -36,6 +36,10 @@ internal sealed class OptimizerView : UserControl
     private (string ClassName, string SectionId, OptimizerMag Mag, int? Form)? _routeTarget;
     private readonly OptimizerComparison _comparison = new();
     private ComparedBuild? _lastBuild;
+    internal string? HomeResult => _lastBuild is not { } entry ? null :
+        snapshotHint.Visibility == Visibility.Visible ? Loc.T("Home.Stale") :
+        Loc.F("Home.BuildResult", entry.Constraints.Request.Profile.ClassName, entry.Constraints.Request.TargetLevel,
+            entry.Build.Capped, entry.Build.AvailableCaps);
     private readonly Button _attachBuild = new() { Margin = new Thickness(5,4,0,5) };
     private readonly Button _addComparison = new() { Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0,4,0,5) };
     private readonly Button _compare = new() { IsEnabled = false, Margin = new Thickness(0,0,8,0) };
@@ -48,10 +52,15 @@ internal sealed class OptimizerView : UserControl
     private readonly Grid _projection = new();
     private readonly Expander _milestones = new() { Visibility = Visibility.Collapsed, IsExpanded = false };
     private readonly TextBlock _milestoneText = Text("", 12, "#EAF4FF");
-    private readonly TextBlock _pending = Text("", 11, "#8CA4BC");
+    private readonly TextBlock _pending = Text("", 12, "#ADC5DA");
     private readonly TextBlock _reserveHint = Text("", 12, "#9CB5CB");
     private readonly Button _optimize = new() { MinWidth = 120, IsEnabled = false };
-    private readonly TextBlock _result = Text("", 13, "#63D8F0");
+    private readonly System.Windows.Controls.Primitives.UniformGrid _summary = new() { Columns=3, Margin=new Thickness(0,4,0,4) };
+    private readonly TextBlock _result = Text("", 18, "#63D8F0",true);
+    private readonly TextBlock _reserve = Text("", 18, "#65E0B1",true);
+    private readonly TextBlock _free = Text("", 18, "#EAF4FF",true);
+    private readonly TextBlock _candidates = Text("", 12, "#ADC5DA");
+    private readonly ScrollViewer _setupScroll = new();
     private readonly TextBlock _projectionTitle = Text("", 16, "#EAF4FF", true);
     private readonly CheckBox[] _priorities = OptimizerSearch.Stats.Select(x => new CheckBox { Content = x, Foreground = Paint("#EAF4FF"), Margin = new Thickness(0,0,10,4) }).ToArray();
     private CancellationTokenSource? _search;
@@ -95,13 +104,14 @@ internal sealed class OptimizerView : UserControl
 
     // Updating the roster must never run ApplySource on an active configuration.
     // Keep an explicitly labelled snapshot if the backing character changed.
-    internal void SyncProfiles(IEnumerable<Character> characters)
+    internal void SyncProfiles(IEnumerable<Character> characters, OptimizerProfile? requested = null)
     {
-        var selected = (_source.SelectedItem as SourceOption)?.Profile;
+        var selected = requested ?? (_source.SelectedItem as SourceOption)?.Profile;
         var options = new List<SourceOption> { new(Loc.T("Optimizer.Manual"), null) };
         options.AddRange(characters.Select(OptimizerSetup.FromCharacter).Select(Option));
         var match = selected == null ? options[0] :
             options.FirstOrDefault(o => o.Profile != null && OptimizerComparison.SameProfile(selected, o.Profile));
+        if (requested != null && match == null) throw new InvalidOperationException(Loc.T("Save.Conflict"));
         var stale = match == null;
         if (match == null)
         {
@@ -114,6 +124,7 @@ internal sealed class OptimizerView : UserControl
             _source.ItemsSource = options;
             _source.SelectedItem = match;
             snapshotHint.Visibility = stale ? Visibility.Visible : Visibility.Collapsed;
+            UpdateComparison();
         }
         finally { syncing = false; }
     }
@@ -150,6 +161,7 @@ internal sealed class OptimizerView : UserControl
         DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
         var footer = new DockPanel { Margin = new Thickness(0, 8, 0, 0), LastChildFill = true };
         _optimize.Content = Loc.T("Optimizer.Run");
+        ActionIcon.Apply(_optimize, "IconRun", "PioneerPrimary");
         _optimize.Click += async (_, _) => await OptimizeAsync();
         DockPanel.SetDock(_optimize, Dock.Right); footer.Children.Add(_optimize);
         _compare.Click += (_, _) => { new OptimizerComparisonWindow(_comparison, _catalog, _classes, _lastBuild != null ? (int)_viewLevel.Value : (int?)null) { Owner = shell }.ShowDialog(); UpdateComparison(); };
@@ -162,8 +174,10 @@ internal sealed class OptimizerView : UserControl
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(6, GridUnitType.Star) });
         root.Children.Add(grid);
         var setup = new StackPanel(); _setupPanel = setup; var preview = new StackPanel();
-        var setupScroll = new ScrollViewer { Content = Card(setup), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        grid.Children.Add(setupScroll);
+        _setupScroll.Content = Card(setup);
+        _setupScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        _setupScroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        grid.Children.Add(_setupScroll);
         _previewScroll.Content = Card(preview); Grid.SetColumn(_previewScroll, 2); grid.Children.Add(_previewScroll);
         setup.Children.Add(Text(Loc.T("Optimizer.Setup"), 20, "#EAF4FF", true));
         AddField(setup, "Optimizer.Source", _source);
@@ -237,6 +251,7 @@ internal sealed class OptimizerView : UserControl
         setup.Children.Add(prioritiesPanel);
         var setupActions = new WrapPanel { Margin = new Thickness(0,4,0,0) };
         var openBuild = new Button { Content = Loc.T("BuildFiles.Open"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0,0,6,4), Padding = new Thickness(12,6,12,6) };
+        ActionIcon.Apply(openBuild, "IconOpen");
         openBuild.Click += (_, _) =>
         {
             if (_search != null) return;
@@ -275,8 +290,18 @@ internal sealed class OptimizerView : UserControl
         preview.Children.Add(_projectionTitle);
         var identityRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0,0,0,4) };
         identityRow.Children.Add(_sectionIcon); identityRow.Children.Add(_identity); preview.Children.Add(identityRow);
-        _result.FontWeight = FontWeights.SemiBold;
-        preview.Children.Add(_result);
+        void Metric(string key,TextBlock value)
+        {
+            var body = new StackPanel();
+            body.Children.Add(Text(Loc.T(key),12,"#BDD0E1"));
+            body.Children.Add(value);
+            _summary.Children.Add(new Border { Background=Paint("#20394D"), CornerRadius=new CornerRadius(7),
+                Padding=new Thickness(9,5,9,5), Margin=new Thickness(0,0,5,0), Child=body });
+        }
+        Metric("Sheet.Caps",_result);
+        Metric("Sheet.Reserve",_reserve);
+        Metric("Sheet.Free",_free);
+        preview.Children.Add(_summary);
         _addComparison.Content = Loc.T("Compare.Add");
         ContextHelp.Attach(_addComparison, "Help.Optimizer.Compare");
         _addComparison.Click += (_, _) =>
@@ -291,6 +316,7 @@ internal sealed class OptimizerView : UserControl
         foreach (bool report in new[] { false, true })
         {
             var button = new Button { Content = Loc.T(report ? "BuildFiles.Export" : "BuildFiles.Save"), Margin = new Thickness(5,4,0,5) };
+            ActionIcon.Apply(button, report ? "IconExport" : "IconSave");
             button.Click += (_, _) => { if (_search == null && _lastBuild is ComparedBuild entry) OptimizerBuildDialogs.Save(shell,entry,report,_classes,_catalog); };
             buildActions.Children.Add(button);
         }
@@ -319,21 +345,23 @@ internal sealed class OptimizerView : UserControl
         _viewLevelPanel.Children.Add(_viewLevelLabel);
         _viewLevelPanel.Children.Add(_viewLevel);
         ContextHelp.Attach(_viewLevel, "Help.Optimizer.Projection");
-        _viewLevelPanel.Children.Add(Text(Loc.T("Optimizer.ViewHint"), 11, "#8CA4BC"));
+        _viewLevelPanel.Children.Add(Text(Loc.T("Optimizer.ViewHint"), 12, "#ADC5DA"));
         _viewLevelPanel.Children.Add(_futureWarning);
         preview.Children.Add(_viewLevelPanel);
         _viewLevel.ValueChanged += (_, _) => { if (_lastBuild != null) RenderViewedBuild(); };
         preview.Children.Add(_projection);
-        preview.Children.Add(Text(Loc.T("Character.MaxHpTpInfo"), 11, "#8CA4BC"));
+        var notes = Text(Loc.T("Character.MaxHpTpInfo"), 12, "#ADC5DA");
         _milestones.Header = Loc.T("Optimizer.Milestones");
         _milestones.Foreground = Paint("#9CB5CB");
         _milestones.Margin = new Thickness(0, 7, 0, 4);
         var progression = new StackPanel { Margin = new Thickness(8, 4, 0, 2) };
-        progression.Children.Add(Text(Loc.T("Optimizer.MilestoneHint"), 11, "#8CA4BC"));
+        progression.Children.Add(Text(Loc.T("Optimizer.MilestoneHint"), 12, "#ADC5DA"));
         progression.Children.Add(_milestoneText);
+        progression.Children.Add(_candidates);
         _milestones.Content = progression;
         preview.Children.Add(_milestones);
         _pending.Text = Loc.T("Optimizer.Pending"); preview.Children.Add(_pending);
+        preview.Children.Add(new Expander { Header = Loc.T("Display.Limits"), Content = notes, Margin = new Thickness(0,5,0,0) });
         // Keep the original snapshot accessible without using result space.
         _startingState.Header = Loc.T("Optimizer.Profile");
         _startingState.Foreground = Paint("#9CB5CB");
@@ -342,7 +370,7 @@ internal sealed class OptimizerView : UserControl
         AddPreview(snapshot, "L062", _materials);
         AddPreview(snapshot, "L077", _mag);
         AddPreview(snapshot, "Optimizer.SavedUnits", _units);
-        snapshot.Children.Add(Text(Loc.T("Optimizer.DraftHint"), 11, "#8CA4BC"));
+        snapshot.Children.Add(Text(Loc.T("Optimizer.DraftHint"), 12, "#ADC5DA"));
         _startingState.Content = snapshot;
         preview.Children.Add(_startingState);
         _class.ItemsSource = GameConstants.Classes;
@@ -396,7 +424,19 @@ internal sealed class OptimizerView : UserControl
         ApplySource();
     }
 
-    private void ApplySource()
+    // A deliberate handoff from the sheet. No search, save or attachment on navigation.
+    internal void Prepare(IEnumerable<Character> roster,Character saved,ComparedBuild? goal)
+    {
+        var next = CharacterBuildPlan.Prepare(OptimizerSetup.FromCharacter(saved),goal);
+        if (next.UnitSlots.Any(id => !_unitChoices.Any(x => x.Id == id)))
+            throw new InvalidOperationException(Loc.T("TargetBuild.Invalid"));
+        SyncProfiles(roster,next.Request.Profile);
+        ApplySource(next,goal);
+        _setupScroll.ScrollToTop();
+        _previewScroll.ScrollToTop();
+    }
+
+    private void ApplySource(OptimizerConstraints? prepared = null, ComparedBuild? goal = null)
     {
         _updating = true;
         try
@@ -411,6 +451,18 @@ internal sealed class OptimizerView : UserControl
             _requireRare.IsChecked = false;
             foreach (var check in _priorities) check.IsChecked = false;
             _keepMag.IsEnabled = profile is not null && (OptimizerMags.Level(OptimizerMags.Saved(profile)) > 0);
+            if (prepared != null)
+            {
+                _shortTerm.IsChecked = prepared.Request.TargetLevel < 200;
+                _target.Text = prepared.Request.TargetLevel.ToString();
+                _mode.SelectedItem = _mode.Items.Cast<ModeOption>().Single(x => x.Mode == prepared.Mode);
+                for (int i=0; i<4; i++) _slots[i].SelectedItem = _unitChoices.Single(x => x.Id == prepared.UnitSlots[i]);
+                _keepMag.IsChecked = prepared.KeepMag;
+                _rareForm.SelectedItem = _rareForm.Items.Cast<RareChoice>().Single(x =>
+                    prepared.RequiredMagForm.HasValue ? x.Id == prepared.RequiredMagForm.Value : x.Name == "Sato");
+                _requireRare.IsChecked = prepared.RequiredMagForm.HasValue;
+                foreach (var check in _priorities) check.IsChecked = goal?.Priorities.Contains((string)check.Content) == true;
+            }
         }
         finally { _updating = false; }
         Refresh();
@@ -418,7 +470,7 @@ internal sealed class OptimizerView : UserControl
 
     private void ApplyMode()
     {
-        if (_mode.SelectedItem is not ModeOption option) return;
+        if (_updating || _mode.SelectedItem is not ModeOption option) return;
         _updating = true;
         try
         {
@@ -445,7 +497,7 @@ internal sealed class OptimizerView : UserControl
         _milestones.Visibility = Visibility.Collapsed;
         _milestones.IsExpanded = false;
         _reserveHint.Visibility = Visibility.Collapsed;
-        _result.Visibility = Visibility.Collapsed;
+        _summary.Visibility = Visibility.Collapsed;
         _buildDetails.Visibility = Visibility.Collapsed;
         _routeTarget = null;
         _pending.Text = Loc.T("Optimizer.Pending");
@@ -518,6 +570,7 @@ internal sealed class OptimizerView : UserControl
         try
         {
             if (_setupPanel != null) _setupPanel.IsEnabled = false;
+            ActionIcon.Apply(_optimize, "IconStop", "PioneerDanger");
             _optimize.Content = Loc.T("Optimizer.CancelSearch");
             _planMag.IsEnabled = false; _addComparison.IsEnabled = false; _attachBuild.IsEnabled = false; _compare.IsEnabled = false;
             _status.Text = Loc.T("Optimizer.Searching");
@@ -526,11 +579,12 @@ internal sealed class OptimizerView : UserControl
             cts.Token.ThrowIfCancellationRequested();
             var captured = OptimizerComparison.Capture(constraints, build, selected, _classes);
             _projection.Children.Clear(); _projection.RowDefinitions.Clear(); _projection.ColumnDefinitions.Clear();
-            _projectionTitle.Text = Loc.T("Optimizer.ResultTitle");
             var a = build.Additional;
             var mag = build.Mag;
             var names = build.UnitSlots.Select(id => string.IsNullOrEmpty(id) ? Loc.T("Optimizer.FreeSlot") : _catalog[id].Name);
-            _result.Text = Loc.F("Optimizer.ResultCaps", build.Capped, build.AvailableCaps, build.CandidatesChecked);
+            _reserve.Text = captured.Budget.CommonRemaining.ToString();
+            _free.Text = $"{build.UnitSlots.Count(string.IsNullOrEmpty)}/4";
+            _candidates.Text = Loc.F("Sheet.Candidates",build.CandidatesChecked);
             _plannedMaterials.Text = Loc.F("Optimizer.MaterialValues", a.Power, a.Defense, a.Mind, a.Evade, a.Luck, a.HP, a.TP).Replace("\n", " · ");
             SetMagText(_plannedMag, mag.Def, mag.Pow, mag.Dex, mag.Mind, true);
             if (build.RequiredMagForm.HasValue)
@@ -545,7 +599,7 @@ internal sealed class OptimizerView : UserControl
             _planMag.Visibility = _routeTarget.HasValue ? Visibility.Visible : Visibility.Collapsed;
             _routeTransfers.Visibility = _routeTarget.HasValue && build.RequiredMagForm.HasValue ? Visibility.Visible : Visibility.Collapsed;
             _plannedUnits.Text = string.Join(" · ", names);
-            _result.Visibility = Visibility.Visible;
+            _summary.Visibility = Visibility.Visible;
             _buildDetails.Visibility = Visibility.Visible;
             _startingState.IsExpanded = false;
             _showingResult = true;
@@ -584,6 +638,7 @@ internal sealed class OptimizerView : UserControl
             if (!_closed)
             {
                 if (_setupPanel != null) _setupPanel.IsEnabled = true;
+                ActionIcon.Apply(_optimize, "IconRun", "PioneerPrimary");
                 _optimize.Content = Loc.T("Optimizer.Run"); _optimize.IsEnabled = _constraints != null;
                 _planMag.IsEnabled = _routeTarget.HasValue;
                 UpdateComparison();
@@ -596,6 +651,7 @@ internal sealed class OptimizerView : UserControl
         int level = (int)_viewLevel.Value;
         var request = entry.Constraints.Request;
         var rows = OptimizerProgression.ProjectAtLevel(entry.Constraints, entry.Build, level, _classes, _catalog);
+        _projectionTitle.Text = Loc.F("Sheet.Result",request.TargetLevel);
         _viewLevelLabel.Text = Loc.F("Optimizer.ViewAt", level, request.TargetLevel);
         if (_shortTerm.IsChecked != true)
         {
@@ -606,7 +662,10 @@ internal sealed class OptimizerView : UserControl
         }
         _identity.Text = Loc.F("Optimizer.Identity", request.Profile.ClassName, request.Profile.SectionId, level);
         int caps = rows.Count(r => r.Cap > 0 && r.Effective >= r.Cap.Value);
-        _result.Text = Loc.F("Optimizer.ViewCaps", caps, entry.Build.AvailableCaps, entry.Build.Capped, request.TargetLevel, entry.Build.CandidatesChecked);
+        _result.Text = $"{caps}/{entry.Build.AvailableCaps}";
+        _result.Foreground = Paint(caps == entry.Build.AvailableCaps ? "#F3D54E" : "#63D8F0");
+        if (level != request.TargetLevel)
+            _viewLevelLabel.Text += Loc.F("Sheet.AtTarget",entry.Build.Capped,entry.Build.AvailableCaps);
         _projection.Children.Clear(); _projection.RowDefinitions.Clear(); _projection.ColumnDefinitions.Clear();
         RenderProjection(rows, request.Profile.ClassName);
     }
@@ -615,7 +674,7 @@ internal sealed class OptimizerView : UserControl
         _compare.Content = Loc.F("Compare.Open", _comparison.Entries.Count, OptimizerComparison.Limit);
         _compare.IsEnabled = _search == null && _comparison.Entries.Count > 0;
         _addComparison.IsEnabled = _search == null && _lastBuild != null;
-        _attachBuild.IsEnabled = _search == null && _lastBuild?.Constraints.Request.Profile.CharacterId != null;
+        _attachBuild.IsEnabled = _search == null && _lastBuild?.Constraints.Request.Profile.CharacterId != null && snapshotHint.Visibility != Visibility.Visible;
     }
     private void OpenMagRoute()
     {

@@ -4,9 +4,9 @@
 	  <AssemblyName>PioneerPlanner</AssemblyName>
 	  <Product>PioneerPlanner</Product>
 	  <Authors>PioneerPlanner</Authors>
-	  <Version>0.3.0-beta</Version>
-	  <AssemblyVersion>0.1.0.0</AssemblyVersion>
-	  <FileVersion>0.3.0.0</FileVersion>
+	  <Version>1.0.0</Version>
+	  <AssemblyVersion>1.0.0.0</AssemblyVersion>
+	  <FileVersion>1.0.0.0</FileVersion>
 	  <Description>Planificateur de personnages pour Phantasy Star Online Episode I &amp; II.</Description>
 	  <Copyright>Copyright © 2026 PioneerPlanner</Copyright>
     <OutputType>WinExe</OutputType>
@@ -18,6 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Update="Assets/Enemies/*.png;Assets/Mags/*.png;Assets/Weapons/*.png;Assets/PhotonBlasts/*.png;Assets/Techniques/*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Resource Include="Assets\PioneerPlanner.ico" />
   </ItemGroup>
 
@@ -38,8 +39,8 @@
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </None>
     <None Update="Data\drops.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </None>
     <None Update="Data\drops_standard.json">
@@ -97,9 +98,10 @@
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </None>
+    <!-- Archived data only. Keep the source, exclude it from new builds. -->
     <None Update="Data\tekker.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </None>
     <None Update="Data\text_en.json">

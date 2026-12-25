@@ -1,6 +1,6 @@
 # PioneerPlanner — Mentions / Legal information
 
-**0.3.0-beta — documentation du candidat / candidate documentation.**
+**1.0.0 — documentation du candidat / candidate documentation.**
 
 ## Français
 
@@ -25,3 +25,4 @@ Original PioneerPlanner code and original assets are subject to the project's ap
 Results are estimates and projections based on the available model and data; some mechanics and references remain unconfirmed on console. Keep a backup before migration. No disclaimer should be interpreted as limiting mandatory user rights.
 
 Report errors, data or rights concerns at https://github.com/PioneerPlanner/PioneerPlanner (do not post private saves or personal information). The maintainer will review reports and appropriate measures. This document is not evidence of permission from SEGA.
+

@@ -27,6 +27,9 @@ internal sealed class DropTableCatalog
     internal const int PageSize = 48;
     private static readonly string[] ZoneOrder = { "Forest", "Caves", "Mines", "Ruins", "Temple", "Spaceship", "CentralControl", "Seabed", "Tower", EnemyCatalog.OtherZone };
     internal IReadOnlyList<DropTableRow> Rows { get; }
+    internal IReadOnlyList<DropTableRow> UniqueItems { get; }
+    private readonly ILookup<string,DropTableRow> _byId;
+    internal IEnumerable<DropTableRow> ForItem(string id) => _byId[id];
     private readonly EnemyCatalog _enemies;
     private readonly HashSet<string> _homonymsFr, _homonymsEn;
     private static HashSet<string> Homonyms(EncyclopediaCatalog catalog, bool french) => catalog.All
@@ -60,6 +63,8 @@ internal sealed class DropTableCatalog
             .ThenBy(r => DropPresentation.SectionOrder(r.Reference.SectionId))
             .ThenBy(r => r.Item.Id, StringComparer.Ordinal)
             .ThenBy(r => r.Reference.Fraction, StringComparer.Ordinal).ToArray());
+        _byId = Rows.ToLookup(r => r.Item.Id, StringComparer.Ordinal);
+        UniqueItems = Array.AsReadOnly(_byId.Select(group => group.First()).ToArray());
     }
 
     internal static string BoxZone(int episode, string id)

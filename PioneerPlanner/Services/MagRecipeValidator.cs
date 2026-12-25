@@ -20,17 +20,19 @@ public static class MagRecipeValidator
         int Param(int form, string key) => catalog.GetProperty($"02{form:X2}").GetProperty("parameters").GetProperty(key).GetInt32();
         var state = new MagSimulator { Stats = GameConstants.InitialMagStats(), Synchro = GameConstants.InitialMagSynchro };
         var steps = new List<MagPlanner.Step>();
+        int targetLevel = recipe.FinalStats.Sum();
         foreach (var step in recipe.Steps)
         {
-            if (step.Quantity < 1 || step.Quantity > 10000 || step.ClassIndex < 0 || step.ClassIndex >= GameConstants.Classes.Length || step.Section < 0 || step.Section >= GameConstants.Sections.Length)
+            if (step is null || step.Quantity < 1 || step.Quantity > 10000 || step.ClassIndex < 0 || step.ClassIndex >= GameConstants.Classes.Length || step.Section < 0 || step.Section >= GameConstants.Sections.Length)
                 throw new ArgumentException("Invalid recipe step");
             var feeder = new MagPlanner.Character(step.ClassIndex, step.Section);
             for (int i = 0; i < step.Quantity; i++)
             {
-                if (steps.Count >= 10000 || state.Level >= recipe.FinalStats.Sum()) throw new ArgumentException("Recipe exceeds target or safety limit");
+                if (steps.Count >= 10000) throw new ArgumentException("Recipe exceeds target or safety limit");
                 var table = tables[Param(state.Form, "FeedTable")];
                 if (step.Food < 0 || step.Food >= table.GetArrayLength()) throw new ArgumentException("Invalid food index");
                 state.Feed(table[step.Food], step.ClassIndex / 4, step.Section, step.ClassIndex % 2 == 1, f => Param(f, "PhotonBlast"));
+                if (state.Level > targetLevel) throw new ArgumentException("Recipe exceeds target");
                 steps.Add(new MagPlanner.Step(step.Food, state.Copy(), feeder));
             }
         }

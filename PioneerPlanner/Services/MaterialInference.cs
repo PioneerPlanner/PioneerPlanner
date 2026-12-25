@@ -44,7 +44,9 @@ internal static class MaterialInference
                 if(actual[i]!=0) { error="L097"; return false; }
                 continue;
             }
-            bool capped = i<5 && actual[i]>=caps.GetProperty(Keys[i]).GetInt32();
+            // Only the displayed cap can conceal a one-point overshoot.
+            // A raw value above it still has to be reachable in increments of two.
+            bool capped = i<5 && actual[i]==caps.GetProperty(Keys[i]).GetInt32();
             long baseline=i==6 ? TpBase(cls,level,Math.Min(actual[1],caps.GetProperty("MST").GetInt32())) : natural.GetProperty(Keys[i]).GetInt32();
             long diff=actual[i]-baseline;
             if(diff<0 || (!capped && diff%2!=0)) { error="L097"; return false; }

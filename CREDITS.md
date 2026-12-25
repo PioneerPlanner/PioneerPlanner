@@ -1,6 +1,6 @@
 # PioneerPlanner — Crédits / Credits
 
-**0.3.0-beta — crédits / credits.**
+**1.0.0 — crédits / credits.**
 
 - **PioneerPlanner** — conception, développement, interface, rédaction originale, algorithmes et tests du projet / project design, development, interface, original writing, algorithms and tests. Assistance au développement et à la création graphique par ChatGPT / development and graphic assistance from ChatGPT. Attribution des contributions et licence applicable à confirmer avec le responsable / contribution attribution and applicable license to be confirmed by maintainer.
 - **SEGA / Sonic Team** — jeu et univers de Phantasy Star Online ; Nintendo — GameCube. Les droits appartiennent à leurs titulaires respectifs / original game and setting; Nintendo — GameCube. Rights remain with their respective holders. Aucun partenariat ni accord de redistribution établi / no affiliation or redistribution agreement established.
@@ -13,3 +13,7 @@
 Les références ne prouvent ni une copie autorisée ni un accord de ces projets. Les textes de licence et notices exigés doivent être joints séparément, dans leur version applicable. / References do not establish authorized copying or endorsement. Required license texts and notices must be included separately in their applicable versions.
 
 Voir `DATA-SOURCES.md` pour la provenance et les limites ; le registre détaillé reste conservé en interne. / See `DATA-SOURCES.md` for provenance and limitations; the detailed review register is retained internally. The applicable project license is in `LICENSE.txt`.
+
+
+- PSO Haven et Ephinea Wiki — portraits du bestiaire / enemy artwork. https://www.psohaven.com/ · https://wiki.pioneer2.net/
+

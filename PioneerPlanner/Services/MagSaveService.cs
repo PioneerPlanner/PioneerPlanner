@@ -15,6 +15,7 @@ internal static class MagSaveService
     private static readonly JsonSerializerOptions SaveOptions = new()
     {
         IncludeFields = true,
+        AllowDuplicateProperties = false,
         WriteIndented = true
     };
 

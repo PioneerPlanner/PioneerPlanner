@@ -15,15 +15,14 @@ internal sealed class FarmObjectivesView : UserControl
     private sealed record Choice(string Key, string Label);
     private readonly DropTableCatalog _catalog;
     private readonly FarmCollection _collection;
-    private readonly ListBox _goals = new() { DisplayMemberPath = nameof(Choice.Label), Background = DropLink.BrushOf("#142234"), Foreground = DropLink.BrushOf("#E1ECF7") };
+    private readonly ListBox _goals = new() { Background = DropLink.BrushOf("#142234"), Foreground = DropLink.BrushOf("#E1ECF7") };
     private readonly ComboBox _picker = new() { DisplayMemberPath = nameof(Choice.Label), Height = 32, IsTextSearchEnabled = true };
     private readonly ComboBox _section = new() { DisplayMemberPath = nameof(Choice.Label), Height = 32, MinWidth = 140 };
     private readonly CheckBox _includeOwned = new() { Foreground = DropLink.BrushOf("#EAF4FF"), Margin = new Thickness(0, 6, 0, 8), IsChecked = false };
     private readonly Button _add = ActionButton(), _remove = ActionButton();
     private readonly CheckBox _owned = new() { Foreground = DropLink.BrushOf("#EAF4FF"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
     private readonly CheckBox _bestRate = new() { Foreground = DropLink.BrushOf("#EAF4FF"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
-    private readonly TextBlock _title = DropLink.Text("", "#63D8F0", bold: true, size: 22),
-        _scope = DropLink.Text("", "#9CB5CB", size: 12), _note = DropLink.Text("", "#EBC886", size: 11),
+    private readonly TextBlock _scope = DropLink.Text("", "#9CB5CB", size: 12), _note = DropLink.Text("", "#EBC886", size: 11),
         _summary = DropLink.Text("", "#63D8F0", bold: true), _selection = DropLink.Text("", "#9CB5CB", size: 12),
         _sectionLabel = DropLink.Text("", "#9CB5CB", size: 12), _pickerLabel = DropLink.Text("", "#9CB5CB", size: 12),
         _sourceCount = DropLink.Text("", "#63D8F0", bold: true, size: 12);
@@ -43,11 +42,19 @@ internal sealed class FarmObjectivesView : UserControl
         // Local styling only: the other lists and matrix checkboxes are unaffected.
         _goals.BorderBrush = DropLink.BrushOf("#304B63");
         _goals.ItemContainerStyle = GoalItemStyle();
+        ScrollViewer.SetHorizontalScrollBarVisibility(_goals, ScrollBarVisibility.Disabled);
+        var label = new FrameworkElementFactory(typeof(TextBlock));
+        label.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(Choice.Label)));
+        label.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+        _goals.ItemTemplate = new DataTemplate { VisualTree = label };
+        TextSearch.SetTextPath(_goals, nameof(Choice.Label));
         var root = new Grid { Margin = new Thickness(8) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); root.RowDefinitions.Add(new RowDefinition());
         var header = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
-        header.Children.Add(_title); header.Children.Add(_scope); header.Children.Add(_note); header.Children.Add(_summary); root.Children.Add(header);
-        var body = new Grid(); body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(215) }); body.ColumnDefinitions.Add(new ColumnDefinition());
+        header.Children.Add(_scope); header.Children.Add(_note); header.Children.Add(_summary); root.Children.Add(header);
+        var body = new Grid();
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 215, MaxWidth = 320 });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
         var left = new Grid { Margin = new Thickness(0, 0, 8, 0) };
         left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); left.RowDefinitions.Add(new RowDefinition());
         var tools = new StackPanel(); tools.Children.Add(_pickerLabel); tools.Children.Add(_picker); tools.Children.Add(_add); tools.Children.Add(_includeOwned);
@@ -73,6 +80,7 @@ internal sealed class FarmObjectivesView : UserControl
             if (id == null || !Change(() => _collection.SetPriority(id, true))) return;
             if (_collection.IsOwned(id)) _includeOwned.IsChecked = true;
             RefreshGoals(id);
+            _picker.SelectedIndex = -1;
         };
         _remove.Click += (_, _) => { if (SelectedId is { } id) Change(() => _collection.SetPriority(id, false)); };
         _owned.Click += (_, _) => { if (SelectedId is { } id) Change(() => _collection.SetOwned(id, _owned.IsChecked == true)); };
@@ -84,7 +92,7 @@ internal sealed class FarmObjectivesView : UserControl
         var style = new Style(typeof(ListBoxItem));
         style.Setters.Add(new Setter(Control.ForegroundProperty, DropLink.BrushOf("#EAF4FF")));
         style.Setters.Add(new Setter(Control.BackgroundProperty, DropLink.BrushOf("#142234")));
-        style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(5, 3, 5, 3)));
+        style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(8, 6, 8, 6)));
         var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
         hover.Setters.Add(new Setter(Control.BackgroundProperty, DropLink.BrushOf("#203B50")));
         style.Triggers.Add(hover);
@@ -118,7 +126,7 @@ internal sealed class FarmObjectivesView : UserControl
     private string Label(DropTableRow row) => row.ItemName(French) + " · " + row.Item.Id;
     internal void RefreshLanguage()
     {
-        _title.Text = Loc.T("Farm.GoalsTitle"); _scope.Text = Loc.T("Farm.GoalsScope");
+        _scope.Text = Loc.T("Farm.GoalsScope");
         _note.Text = Loc.T("Farm.GoalsRateNote"); _pickerLabel.Text = Loc.T("Farm.GoalsChoose");
         _sectionLabel.Text = Loc.T("Farm.Section"); _includeOwned.Content = Loc.T("Farm.GoalsShowOwned");
         _bestRate.Content = Loc.T("Farm.GoalsBestRate");
@@ -131,16 +139,28 @@ internal sealed class FarmObjectivesView : UserControl
         _ready = false;
         try
         {
-            Fill(_picker, FarmObjectiveCatalog.Items(_catalog, French).Select(r => new Choice(r.Item.Id, Label(r))).ToArray(), Key(_picker));
+            // The picker adds a new goal. It must not look like the currently displayed objective.
+            string? pending = Key(_picker);
+            _picker.ItemsSource = FarmObjectiveCatalog.Items(_catalog, French)
+                .Select(r => new Choice(r.Item.Id, Label(r))).ToArray();
+            _picker.SelectedItem = _picker.Items.OfType<Choice>().FirstOrDefault(c => c.Key == pending);
+            System.Windows.Automation.AutomationProperties.SetName(_picker, _pickerLabel.Text);
+            System.Windows.Automation.AutomationProperties.SetName(_goals, Loc.T("Farm.GoalsTitle"));
+            System.Windows.Automation.AutomationProperties.SetName(_section, _sectionLabel.Text);
             Fill(_section, new[] { new Choice("", Loc.T("Drops.Any")) }.Concat(GameConstants.Sections.Select(id => new Choice(id, id))).ToArray(), Key(_section));
         }
         finally { _ready = true; }
         RefreshGoals();
     }
+    internal void NavigateToObjective(string id)
+    {
+        if (_collection.IsOwned(id)) _includeOwned.IsChecked = true;
+        RefreshGoals(id);
+    }
     internal void RefreshGoals(string? preferred = null)
     {
         string? selected = preferred ?? SelectedId;
-        var count = CollectionProgress.CountPriorities(_catalog.Rows, _collection);
+        var count = CollectionProgress.CountPriorities(_catalog.UniqueItems, _collection);
         _summary.Text = _collection.LoadError == null ? Loc.F("Farm.PrioritySummary", count.Total - count.Owned, count.Total) : Loc.T("Farm.CollectionUnavailable");
         _ready = false;
         try
@@ -148,6 +168,7 @@ internal sealed class FarmObjectivesView : UserControl
             var choices = FarmObjectiveCatalog.Objectives(_catalog, _collection, French, _includeOwned.IsChecked == true)
                 .Select(r => new Choice(r.Item.Id, (_collection.IsOwned(r.Item.Id) ? "✓ " : "★ ") + Label(r))).ToArray();
             Fill(_goals, choices, selected);
+            if (_goals.SelectedItem is { } goal) _goals.ScrollIntoView(goal);
         }
         finally { _ready = true; }
         RenderSources();
@@ -185,7 +206,18 @@ internal sealed class FarmObjectivesView : UserControl
         _itemHeading.Children.Add(DropLink.Text(representative.ItemName(French), "#63D8F0", () => ItemRequested?.Invoke(representative.Reference), bold: true, size: 18));
         _selection.Text = representative.Item.Id + (_collection.IsOwned(id!) ? " · ✓ " + Loc.T("Farm.Owned") : "");
         _sourceCount.Text = Loc.F("Drops.FilteredCount", VisibleSources.Length, FarmObjectiveCatalog.Sources(_catalog, id!).Length);
-        if (VisibleSources.Length == 0) _rows.Children.Add(DropLink.Text(Loc.T("Drops.NoMatches"), "#9CB5CB"));
+        if (VisibleSources.Length == 0 && Key(_section) is { Length: > 0 } section)
+        {
+            _headers.Visibility = Visibility.Collapsed;
+            _rows.Children.Add(DropLink.Text(Loc.F("Farm.NoSectionSources", representative.ItemName(French), section), "#EBC886"));
+            var clear = ActionButton();
+            clear.Content = Loc.T("Farm.AllSections");
+            clear.HorizontalAlignment = HorizontalAlignment.Left;
+            clear.Click += (_, _) => _section.SelectedIndex = 0;
+            _rows.Children.Add(clear);
+        }
+        else if (VisibleSources.Length == 0)
+            _rows.Children.Add(DropLink.Text(Loc.T("Drops.NoMatches"), "#9CB5CB"));
         foreach (var group in VisibleSources.GroupBy(r => FarmObjectiveCatalog.RateGroup(r.Reference)))
         {
             var heading = DropLink.Text(Loc.T("Farm.GoalsRateGroup." + group.Key), group.Key == 0 ? "#63D8F0" : "#EBC886", bold: true, size: 12);

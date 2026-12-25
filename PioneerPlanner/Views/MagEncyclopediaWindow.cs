@@ -38,9 +38,11 @@ internal sealed class MagWorkspace : UserControl
     private readonly TextBlock count = new() { Foreground=Brushes.White };
     private static JsonElement Load(string name) { using var doc=JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Data",name))); return doc.RootElement.Clone(); }
     private static string NameOf(JsonElement item) { var n=item.GetProperty("name"); return n.GetProperty(Loc.Language).GetString() ?? n.GetProperty("en").GetString() ?? "????"; }
-    internal MagWorkspace(ToolSession session)
+    private readonly string? profileRoot;
+    internal MagWorkspace(ToolSession session,string? profileRoot=null)
     {
         this.session = session;
+        this.profileRoot = profileRoot;
         catalog=Load("items_catalog.json").GetProperty("items"); tables=Load("items.json").GetProperty("MagFeedResults");
         foreach(var p in catalog.EnumerateObject()) if(p.Value.GetProperty("category").GetString()=="mag" && NameOf(p.Value)!="????") entries.Add(new(p.Name,NameOf(p.Value),p.Value.GetProperty("parameters")));
         Background=B("#0B1220"); Foreground=Brushes.White;
@@ -51,7 +53,7 @@ internal sealed class MagWorkspace : UserControl
         // The MAG tools share one left-aligned header, like character sheets.
         // Navigation is only a selector: the retained pages live in pagesHost.
         var workspaceHeader = new StackPanel { Margin = new Thickness(20, 16, 20, 0) };
-        var workspaceTitle = new TextBlock { Text = Loc.T("L008"), FontSize = 28,
+        var workspaceTitle = new TextBlock { Text = Loc.T("L008"), FontSize = 26,
             FontWeight = FontWeights.SemiBold, Foreground = B("#E1ECF7"),
             Margin = new Thickness(0,0,0,10) };
         workspaceHeader.Children.Add(workspaceTitle);
@@ -65,7 +67,7 @@ internal sealed class MagWorkspace : UserControl
         var root = new DockPanel { Background=B("#0B1220") };
         pagesHost.Children.Add(new Border { Background=B("#0B1220"), Padding=new Thickness(14), Child=root });
         pagesHost.Children.Add(simulator = new MagSimulatorWindow(catalog,tables,0));
-        pagesHost.Children.Add(planner = new MagPlannerView(catalog,tables,session));
+        pagesHost.Children.Add(planner = new MagPlannerView(catalog,tables,session,profileRoot));
         foreach (var key in new[] { "Mag.Encyclopedia", "Mag.FeedingSimulator", "Mag.Planner" })
             navigation.Items.Add(new TabItem { Header=Loc.T(key) });
         navigation.SelectionChanged += (_, _) => DisplayTab();
@@ -101,6 +103,7 @@ internal sealed class MagWorkspace : UserControl
     }
 
     internal void Stop() => planner.Stop();
+    internal MagRouteReport? VisibleReport => planner.VisibleReport;
     internal void ShowPlanner() => navigation.SelectedIndex = 2;
     internal void StartRoute() => planner.StartOptimizerRoute();
 
@@ -109,7 +112,7 @@ internal sealed class MagWorkspace : UserControl
         if (session.Running == Calculation.Planner) { MessageBox.Show(owner, Loc.T("Nav.Busy")); return false; }
         if (plannerVisited && !MainWindow.Confirm(owner, "Nav.Plan")) return false;
         // Validate the replacement before releasing the previous result.
-        var next = new MagPlannerView(catalog,tables,session);
+        var next = new MagPlannerView(catalog,tables,session,profileRoot);
         prepare(next);
         planner.Stop();
         pagesHost.Children.Remove(planner);
@@ -177,7 +180,7 @@ internal sealed class MagWorkspace : UserControl
     private void ShowEntry()
     {
         detail.Children.Clear(); if(list.SelectedItem is not Entry e)return; var p=e.Parameters; int V(string k)=>p.GetProperty(k).GetInt32();
-        var hero=new DockPanel{Margin=new Thickness(0,0,0,8)}; var icon=MagVisuals.Icon("Mags",e.Id,e.Name,64); DockPanel.SetDock(icon,Dock.Left);hero.Children.Add(icon);var title=Text(e.Name,28);title.Margin=new Thickness(12,8,0,0);hero.Children.Add(title);detail.Children.Add(hero);
+        detail.Children.Add(MagPortrait.Header(e.Id,e.Name));
         detail.Children.Add(new Border{Background=B("#18354A"),CornerRadius=new CornerRadius(6),Padding=new Thickness(10,4,10,4),Child=Text(StageName(Stage(e))+"  •  "+TableName(Feed(e)),14)});
         
         var pages=new TabControl{Margin=new Thickness(0,10,0,0),Background=B("#0B1220"),BorderBrush=B("#304359"),Foreground=Brushes.White}; detail.Children.Add(pages);

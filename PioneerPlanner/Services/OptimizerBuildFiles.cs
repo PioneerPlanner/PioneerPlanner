@@ -16,7 +16,7 @@ internal static class OptimizerBuildFiles
     internal sealed record FileModel(int SchemaVersion, OptimizerConstraints Constraints,
         MaterialAllocation Additional, OptimizerMag Mag, string?[] UnitSlots,
         string[] Priorities, int CandidatesChecked);
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true, AllowDuplicateProperties = false };
     internal static string Serialize(ComparedBuild entry) => JsonSerializer.Serialize(new FileModel(Version,
         entry.Constraints, entry.Build.Additional, entry.Build.Mag, entry.Build.UnitSlots.ToArray(),
         entry.Priorities.ToArray(), entry.Build.CandidatesChecked), Options);

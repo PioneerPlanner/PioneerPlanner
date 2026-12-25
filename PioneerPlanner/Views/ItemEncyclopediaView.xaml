@@ -296,8 +296,7 @@
      <StackPanel>
       <TextBlock Text="{DynamicResource Items.Search}" Style="{DynamicResource Muted}" Margin="0,0,0,5"/>
       <DockPanel>
-       <Button DockPanel.Dock="Right" Content="{DynamicResource Items.Clear}" Style="{DynamicResource PageAction}"
-               Padding="9,0" Margin="6,0,0,0" Click="Clear_Click"/>
+       <Button DockPanel.Dock="Right" Content="{DynamicResource Items.Clear}" Style="{StaticResource PioneerSearchClear}" Click="Clear_Click"/>
        <TextBox x:Name="Query" Style="{DynamicResource PioneerSearchField}" Height="35" TextChanged="FilterChanged"
                 AutomationProperties.Name="{DynamicResource Items.Search}"/>
       </DockPanel>
@@ -346,7 +345,16 @@
      <ScrollViewer x:Name="Details" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
       <StackPanel Margin="0,0,5,0">
        <TextBlock Text="{DynamicResource Items.Details}" Foreground="#9CB5CB" FontSize="12"/>
-       <TextBlock x:Name="ItemTitle" Foreground="#5DE0F5" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,12"/>
+<DockPanel><Image x:Name="GameArt" DockPanel.Dock="Left" Visibility="Collapsed" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,6"/>       <TextBlock VerticalAlignment="Center" x:Name="ItemTitle" Foreground="#5DE0F5" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,12"/></DockPanel>
+       <Button x:Name="ShopLink" Style="{DynamicResource PageAction}" Background="#20536A" BorderBrush="#4E9AB5" BorderThickness="1" Foreground="#E5F8FF" FontWeight="SemiBold" MinHeight="34" Content="{DynamicResource Links.Shop}" Click="ShopLink_Click" Visibility="Collapsed" HorizontalAlignment="Left" Padding="14,7" Margin="0,0,0,8"/>
+       <StackPanel x:Name="CollectionActions" Visibility="Collapsed" Margin="0,0,0,10">
+        <WrapPanel>
+         <CheckBox x:Name="OwnedMark" Content="{DynamicResource Farm.Owned}" Foreground="#E5F8FF" Margin="0,4,16,6" Click="CollectionMark_Click"/>
+         <CheckBox x:Name="PriorityMark" Content="{DynamicResource Links.FarmPriority}" Foreground="#E5F8FF" Margin="0,4,0,6" Click="CollectionMark_Click"/>
+        </WrapPanel>
+        <Button x:Name="FarmLink" Visibility="Collapsed" Style="{DynamicResource PageAction}" Background="#20536A" BorderBrush="#4E9AB5" BorderThickness="1" Foreground="#E5F8FF" FontWeight="SemiBold" MinHeight="34" Content="{DynamicResource Links.FarmOpen}" Click="FarmLink_Click" HorizontalAlignment="Left" Padding="14,7"/>
+        <TextBlock x:Name="CollectionWarning" Text="{DynamicResource Farm.CollectionUnavailable}" Foreground="#EBC886" TextWrapping="Wrap" Visibility="Collapsed"/>
+       </StackPanel>
        <TextBlock x:Name="Warning" TextWrapping="Wrap" Foreground="#EBC886" Margin="0,0,0,8"/>
        <StackPanel x:Name="ClassMatrixPanel" Visibility="Collapsed" Margin="0,0,0,12">
         <TextBlock Text="{DynamicResource Weapon.Classes}" Foreground="#D9E7F5" FontWeight="SemiBold" Margin="0,0,0,4"/>

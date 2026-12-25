@@ -8,13 +8,14 @@ namespace PioneerPlanner.Services;
 // Never mix conditional rare-table fractions with per-enemy calculated rates.
 internal static class FarmObjectiveCatalog
 {
-    internal static DropTableRow[] Items(DropTableCatalog catalog, bool french) => catalog.Rows
-        .GroupBy(r => r.Item.Id, StringComparer.Ordinal).Select(g => g.First())
+    internal static DropTableRow[] Items(DropTableCatalog catalog, bool french) => catalog.UniqueItems
         .OrderBy(r => r.ItemName(french), StringComparer.CurrentCultureIgnoreCase)
         .ThenBy(r => r.Item.Id, StringComparer.Ordinal).ToArray();
 
     internal static DropTableRow[] Objectives(DropTableCatalog catalog, FarmCollection collection, bool french, bool includeOwned) =>
-        Items(catalog, french).Where(r => collection.IsPriority(r.Item.Id) && (includeOwned || !collection.IsOwned(r.Item.Id))).ToArray();
+        catalog.UniqueItems.Where(r => collection.IsPriority(r.Item.Id) && (includeOwned || !collection.IsOwned(r.Item.Id)))
+            .OrderBy(r => r.ItemName(french), StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(r => r.Item.Id, StringComparer.Ordinal).ToArray();
 
     internal static int RateGroup(DropReference reference) => reference.IsAcquisitionUnconfirmed ? 2 : reference.CalculatedProbability.HasValue ? 0 : 1;
 
@@ -41,7 +42,7 @@ internal static class FarmObjectiveCatalog
     internal static DropTableRow[] Sources(DropTableCatalog catalog, string id, string? section = null, bool bestRateFirst = false)
     {
         if (!EncyclopediaItemId.TryNormalize(id, out var key)) return Array.Empty<DropTableRow>();
-        var grouped = catalog.Rows.Where(r => r.Item.Id == key && (string.IsNullOrEmpty(section) || r.Reference.SectionId == section))
+        var grouped = catalog.ForItem(key).Where(r => string.IsNullOrEmpty(section) || r.Reference.SectionId == section)
             .OrderBy(r => RateGroup(r.Reference));
         if (bestRateFirst) return grouped.ThenByDescending(Probability).ToArray();
         // Reuse the canonical zone order shared by the matrix, including Tower and Other.

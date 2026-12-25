@@ -128,7 +128,7 @@ internal static class MagRareTail
         {
             token.ThrowIfCancellationRequested();
             if(foods.Length==0 || foods.Length==permitted.Length) continue;
-            var alt=MagFreePlanner.DiversifiedFeeds(catalog,tables,goal,wanted,owner,foods,token);
+            var alt=MagFreePlanner.DiversifiedFeeds(catalog,tables,goal,wanted,owner,foods,token,mode:mode);
             examined+=alt.Examined;
             if(alt.Found && alt.Steps.Length>0 && alt.Steps.All(s=>foods.Contains(s.Food)&&(s.Feeder??owner)==owner) &&
                alt.Steps[^1].State.Stats.Select(x=>x/StatScale).SequenceEqual(goal) && wanted.All(alt.Steps[^1].State.PB.Contains) && Score(alt.Steps,mode)<Score(best.Steps,mode)) best=alt;

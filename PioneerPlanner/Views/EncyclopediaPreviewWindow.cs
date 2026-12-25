@@ -41,7 +41,7 @@ internal sealed class EncyclopediaPreviewWindow : Window
         var shell = new DockPanel { LastChildFill = true };
         _back = new Button
         {
-            Name = "PreviewBack", Content = BackLabel(),
+            Name = "PreviewBack", Content = BackLabel(), ToolTip = Loc.T("Drops.BackHint"),
             Background = DropLink.BrushOf("#20394A"), Foreground = DropLink.BrushOf("#A7E9F5"),
             FontSize = 13, Height = 32, Padding = new Thickness(12, 0, 12, 0),
             Margin = new Thickness(16, 10, 16, 0), HorizontalAlignment = HorizontalAlignment.Left,
@@ -58,9 +58,19 @@ internal sealed class EncyclopediaPreviewWindow : Window
         _body = new Grid();
         shell.Children.Add(_body);
         Content = shell;
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Close(); } };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) { e.Handled = true; Close(); }
+            else if (_back.IsEnabled && Keyboard.Modifiers == ModifierKeys.Alt &&
+                     (e.Key == Key.System ? e.SystemKey : e.Key) == Key.Left)
+            {
+                e.Handled = true;
+                if (!e.IsRepeat) _back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+        };
     }
 
+    internal event Action<ItemEncyclopediaView>? ItemViewCreated;
     internal UserControl? CurrentView => _current?.View;
     internal Button BackButton => _back;
     private static string BackLabel() => "← " + Loc.T("Drops.PreviewBack");
@@ -70,6 +80,7 @@ internal sealed class EncyclopediaPreviewWindow : Window
         var view = new ItemEncyclopediaView(_items);
         if (!view.NavigateToItem(itemId)) return null;
         view.UsePreviewLayout();
+        ItemViewCreated?.Invoke(view);
         view.EnemyRequested += r => { if (ReferenceEquals(CurrentView, view)) Follow(r, true); };
         view.ItemRequested += id => { if (ReferenceEquals(CurrentView, view)) FollowItem(id); };
         return new(view, itemId, null, modeIndex, Loc.Language);
@@ -108,6 +119,7 @@ internal sealed class EncyclopediaPreviewWindow : Window
             _ => string.Empty
         });
         _back.Content = BackLabel();
+        _back.ToolTip = Loc.T("Drops.BackHint");
         _back.IsEnabled = _history.Count != 0;
         _back.Visibility = _back.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
         if (page.Offset > 0)
@@ -190,5 +202,6 @@ internal sealed class EncyclopediaPreviewWindow : Window
             if (translated != null) Display(translated with { Offset = Capture(current).Offset });
         }
         _back.Content = BackLabel();
+        _back.ToolTip = Loc.T("Drops.BackHint");
     }
 }

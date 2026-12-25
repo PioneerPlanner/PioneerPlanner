@@ -9,7 +9,14 @@ public sealed class MagSimulator
     public int Form, IQ, Synchro;
     public int[] Stats = new int[4]; // DEF POW DEX MIND, hundredths
     public int[] PB = Array.Empty<int>();
-    public int Level => Stats.Sum(x => x/StatScale);
+    public int Level => Stats[0]/StatScale + Stats[1]/StatScale + Stats[2]/StatScale + Stats[3]/StatScale;
+    private static readonly int[] StatOrder = { 0, 1, 3, 2 };
+
+    // Explicit storage operation, independent of feeding and evolution.
+    public void Bank()
+    {
+        for (int i = 0; i < Stats.Length; i++) Stats[i] &= ~1;
+    }
     public MagSimulator Copy() => new()
     {
         Form = Form, IQ = IQ, Synchro = Synchro, Stats = (int[])Stats.Clone(), PB = (int[])PB.Clone()
@@ -17,7 +24,7 @@ public sealed class MagSimulator
     public void Feed(JsonElement food, int category, int section, bool female, Func<int, int> photon)
     {
         string[] keys = GameConstants.StatKeys;
-        foreach (int i in new[] { 0, 1, 3, 2 })
+        foreach (int i in StatOrder)
         {
             int d = food.GetProperty(keys[i]).GetInt32(), p = Stats[i]%StatScale;
             if (d == 0 || (d<0 && -d >= p))

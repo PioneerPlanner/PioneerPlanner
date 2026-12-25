@@ -14,6 +14,7 @@ PioneerPlanner combines game-derived references, community technical references 
 
 Exact revisions, extraction chains and redistribution grounds are not fully established. / Les révisions exactes, chaînes d'extraction et fondements de redistribution ne sont pas entièrement établis. The newserv MIT license does not extend automatically to SEGA data. / La licence MIT de newserv ne couvre pas automatiquement les données SEGA.
 
-The proposed reduced binary uses these nine data files. The source review snapshot excludes Data and binary artwork; it still contains references and vector drawings requiring review. The development project retains all eighteen original files. / Le candidat binaire réduit utilise ces neuf fichiers. Le lot source de revue exclut Data et les illustrations binaires, mais conserve des références et tracés vectoriels à examiner. Les dix-huit fichiers originaux restent en développement.
+Windows x64 — see the bundled Data folder for the files in this build. / Le dossier Data contient les tables livrées, dont celles des boutiques. Les illustrations se trouvent dans Assets. Les portraits de Gulgus et Ill Gill ont été conservés lors du dernier correctif.
 
 Credits and attribution do not establish permission. / Les crédits ne valent pas autorisation. See CREDITS.md and LEGAL-FR-EN.md.
+

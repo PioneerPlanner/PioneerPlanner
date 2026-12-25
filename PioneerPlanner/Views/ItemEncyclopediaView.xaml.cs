@@ -229,6 +229,82 @@ public partial class ItemEncyclopediaView : UserControl
 
     internal event Action<DropReference>? EnemyRequested;
     internal event Action<string>? ItemRequested;
+    internal Func<string, bool>? CanOpenShop { get; set; }
+    internal event Action<string>? ShopRequested;
+    internal void RefreshShopLink()
+    {
+        ShopLink.Visibility = Results.SelectedItem is ItemRow row && CanOpenShop?.Invoke(row.Item.Id) == true
+            ? Visibility.Visible : Visibility.Collapsed;
+    }
+    private FarmCollection? _collection;
+    private bool _collectionSubscribed;
+    internal event Action<string>? FarmRequested;
+    internal void ConnectCollection(FarmCollection collection)
+    {
+        if (_collectionSubscribed && _collection != null) _collection.Changed -= CollectionChanged;
+        _collectionSubscribed = false;
+        _collection = collection;
+        Loaded -= CollectionLoaded;
+        Unloaded -= CollectionUnloaded;
+        Loaded += CollectionLoaded;
+        Unloaded += CollectionUnloaded;
+        if (IsLoaded) CollectionLoaded(this, new RoutedEventArgs());
+        RefreshCollectionActions();
+    }
+    private void CollectionLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_collectionSubscribed && _collection != null)
+        {
+            _collection.Changed += CollectionChanged;
+            _collectionSubscribed = true;
+        }
+        RefreshCollectionActions();
+    }
+    private void CollectionUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (_collectionSubscribed && _collection != null) _collection.Changed -= CollectionChanged;
+        _collectionSubscribed = false;
+    }
+    private void CollectionChanged(string id)
+    {
+        if (Results.SelectedItem is ItemRow row && row.Item.Id == id) RefreshCollectionActions();
+    }
+    private void RefreshCollectionActions()
+    {
+        var row = Results.SelectedItem as ItemRow;
+        bool available = _collection != null && row != null && _catalog.Drops.ForItem(row.Item.Id).Count > 0;
+        CollectionActions.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+        bool writable = available && _collection!.LoadError == null;
+        OwnedMark.IsEnabled = PriorityMark.IsEnabled = writable;
+        OwnedMark.IsChecked = available && _collection!.IsOwned(row!.Item.Id);
+        PriorityMark.IsChecked = available && _collection!.IsPriority(row!.Item.Id);
+        FarmLink.IsEnabled = writable && PriorityMark.IsChecked == true;
+        FarmLink.Visibility = FarmLink.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
+        CollectionWarning.Visibility = available && !writable ? Visibility.Visible : Visibility.Collapsed;
+    }
+    private void CollectionMark_Click(object sender, RoutedEventArgs e)
+    {
+        if (_collection == null || Results.SelectedItem is not ItemRow row || _catalog.Drops.ForItem(row.Item.Id).Count == 0) return;
+        try
+        {
+            if (ReferenceEquals(sender, OwnedMark)) _collection.SetOwned(row.Item.Id, OwnedMark.IsChecked == true);
+            else _collection.SetPriority(row.Item.Id, PriorityMark.IsChecked == true);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException)
+        {
+            MessageBox.Show(Loc.T("Farm.CollectionWriteError") + "\n" + ex.GetBaseException().Message, Loc.T("Farm.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        RefreshCollectionActions();
+    }
+    private void FarmLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (Results.SelectedItem is ItemRow row && _collection?.IsPriority(row.Item.Id) == true) FarmRequested?.Invoke(row.Item.Id);
+    }
+
+    private void ShopLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (Results.SelectedItem is ItemRow row) ShopRequested?.Invoke(row.Item.Id);
+    }
 
     private void FactValue_Loaded(object sender, RoutedEventArgs e)
     {
@@ -553,6 +629,15 @@ public partial class ItemEncyclopediaView : UserControl
     {
         var row = Results.SelectedItem as ItemRow;
         ItemTitle.Text = row?.Name ?? string.Empty;
+        if(row?.Item.Category=="mag")
+        {
+            GameArt.Source=MagPortrait.Icon(row.Item.Id,row.Name,80).Source;
+            GameArt.Width=GameArt.Height=80;
+            GameArt.Visibility=Visibility.Visible;
+        }
+        else MagVisuals.ShowArt(GameArt,"Weapons",row?.Item.Category=="weapon"?row.Item.Id:null,144);
+        RefreshShopLink();
+        RefreshCollectionActions();
         bool isCell = row != null && EncyclopediaBrowser.IsMagCellItem(row.Item);
         bool compact = row?.Weapon != null || row?.Armor != null || row?.Shield != null || row?.Unit != null || row?.Section == ItemSection.Consumable || isCell;
         Facts.ItemTemplateSelector = new ItemDetailTemplateSelector((DataTemplate)Resources["WeaponFactTemplate"],

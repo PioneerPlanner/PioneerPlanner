@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Services/Mag*.cs" Exclude="../../Services/MagSaveService.cs;../../Services/MagCellFacts.cs" />
+    <Compile Include="../../Services/GameConstants.cs;../../Models/MagRecipe.cs" />
+    <None Include="../../Data/items.json;../../Data/items_catalog.json;../../Data/mag_recipes.json"
+          Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
