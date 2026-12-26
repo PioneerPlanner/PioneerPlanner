@@ -17,4 +17,4 @@ The maintainer subsequently reported successful regression and functional testin
 
 Le responsable a ensuite signalé que la régression et les essais fonctionnels étaient concluants. L’exécutable final fourni conserve le simulateur de techniques ainsi que les autres correctifs. Aucune certification indépendante finale sur GameCube ou de l’interface sous Windows n’est revendiquée. Certaines illustrations, données du jeu et mécaniques restent à confirmer.
 
-See [data sources](../DATA-SOURCES.md), [credits](../CREDITS.md), [legal](../LEGAL-FR-EN.md) and [checksums](../SHA256SUMS.txt).
+See [data sources](DATA-SOURCES.md), [credits](CREDITS.md), [legal](LEGAL-FR-EN.md) and [checksums](../SHA256SUMS.txt).

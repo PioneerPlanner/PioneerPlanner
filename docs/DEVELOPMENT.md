@@ -9,6 +9,6 @@ Le dépôt public contient un instantané consultable du code et des tests, pas 
 - Never commit private profiles, exports, build caches or unpublished game resources.
 - Keep uncertain GameCube mechanics labeled, including estimated technique damage.
 
-[Build notes](BUILD.md) · [Data sources](DATA-SOURCES.md) · [Legal](LEGAL-FR-EN.md) · [Roadmap](ROADMAP.md) · [Historical development notes](docs/archive/DEVELOPMENT-v0.3.0.md)
+[Build notes](BUILD.md) · [Data sources](DATA-SOURCES.md) · [Legal](LEGAL-FR-EN.md) · [Roadmap](ROADMAP.md) · [Historical development notes](archive/DEVELOPMENT-v0.3.0.md)
 
-[Finishing audit summary / Synthèse de l’audit v1.0.1](docs/VALIDATION-v1.0.1.md)
+[Finishing audit summary / Synthèse de l’audit v1.0.1](VALIDATION-v1.0.1.md)

@@ -12,7 +12,7 @@
 
 Les références ne prouvent ni une copie autorisée ni un accord de ces projets. Les textes de licence et notices exigés doivent être joints séparément, dans leur version applicable. / References do not establish authorized copying or endorsement. Required license texts and notices must be included separately in their applicable versions.
 
-Voir `DATA-SOURCES.md` pour la provenance et les limites ; le registre détaillé reste conservé en interne. / See `DATA-SOURCES.md` for provenance and limitations; the detailed review register is retained internally. The applicable project license is in `LICENSE.txt`.
+Voir [DATA-SOURCES.md](DATA-SOURCES.md) pour la provenance et les limites ; le registre détaillé reste conservé en interne. / See [DATA-SOURCES.md](DATA-SOURCES.md) for provenance and limitations; the detailed review register is retained internally. The applicable project license is in [LICENSE.txt](../LICENSE.txt).
 
 
 - PSO Haven et Ephinea Wiki — portraits du bestiaire / enemy artwork. https://www.psohaven.com/ · https://wiki.pioneer2.net/

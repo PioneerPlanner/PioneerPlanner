@@ -45,7 +45,7 @@ All copies under the same Windows account share the same local profiles. The exe
 
 ## Game version and limitations
 
-PioneerPlanner is designed for GameCube Episode I & II. Some progression values, MAG bank/transfer rounding, drop rates and artwork still require verification. Technique damage is estimated, not verified on GameCube. Optimizer and MAG route searches are bounded and do not guarantee global optimality. See [data sources](DATA-SOURCES.md) and [validation](docs/VALIDATION-v1.0.1.md).
+PioneerPlanner is designed for GameCube Episode I & II. Some progression values, MAG bank/transfer rounding, drop rates and artwork still require verification. Technique damage is estimated, not verified on GameCube. Optimizer and MAG route searches are bounded and do not guarantee global optimality. See [data sources](docs/DATA-SOURCES.md) and [validation](docs/VALIDATION-v1.0.1.md).
 
 ---
 
@@ -89,7 +89,7 @@ Toutes les installations sous un même compte Windows partagent les mêmes profi
 
 ### Version du jeu et limites
 
-PioneerPlanner est dédié à PSO Episode I & II sur GameCube. Certaines valeurs de progression, les arrondis en banque/transfert des Mags, les taux de drop et des illustrations restent à confirmer. Les dégâts des techniques sont estimatifs et non validés sur GameCube. L’optimiseur et le planificateur ne garantissent pas un optimum global. Voir la [provenance des données](DATA-SOURCES.md) et les [vérifications](docs/VALIDATION-v1.0.1.md).
+PioneerPlanner est dédié à PSO Episode I & II sur GameCube. Certaines valeurs de progression, les arrondis en banque/transfert des Mags, les taux de drop et des illustrations restent à confirmer. Les dégâts des techniques sont estimatifs et non validés sur GameCube. L’optimiseur et le planificateur ne garantissent pas un optimum global. Voir la [provenance des données](docs/DATA-SOURCES.md) et les [vérifications](docs/VALIDATION-v1.0.1.md).
 
 ---
 
@@ -134,21 +134,22 @@ Screenshots from v1.0.0; the v1.0.1 changes are minor corrections. / Captures de
 ## Documentation
 
 - [Changelog / Historique](CHANGELOG.md)
-- [Roadmap / Feuille de route](ROADMAP.md)
-- [Data sources / Provenance](DATA-SOURCES.md)
+- [Roadmap / Feuille de route](docs/ROADMAP.md)
+- [Documentation index / Index de la documentation](docs/README.md)
+- [Data sources / Provenance](docs/DATA-SOURCES.md)
 - [Validation / Vérifications](docs/VALIDATION-v1.0.1.md)
-- [Build notes / Compilation](BUILD.md)
+- [Build notes / Compilation](docs/BUILD.md)
 - [SHA-256 checksums / Sommes de contrôle](SHA256SUMS.txt)
-- [Credits / Crédits](CREDITS.md)
-- [Legal / Mentions](LEGAL-FR-EN.md)
-- [Third-party notices / Notices tierces](THIRD-PARTY-NOTICES.md)
+- [Credits / Crédits](docs/CREDITS.md)
+- [Legal / Mentions](docs/LEGAL-FR-EN.md)
+- [Third-party notices / Notices tierces](docs/THIRD-PARTY-NOTICES.md)
 - [License / Licence](LICENSE.txt)
 
 ## Source and transparency / Code et transparence
 
-PioneerPlanner is independently developed with assistance from ChatGPT (OpenAI), as detailed in [CREDITS.md](CREDITS.md). The source is available for inspection under the project's [source-available license](LICENSE.txt), not an open-source license. Game data and binary game artwork are excluded from the public source tree. Use the portable Windows release to run the application.
+PioneerPlanner is independently developed with assistance from ChatGPT (OpenAI), as detailed in [CREDITS.md](docs/CREDITS.md). The source is available for inspection under the project's [source-available license](LICENSE.txt), not an open-source license. Game data and binary game artwork are excluded from the public source tree. Use the portable Windows release to run the application.
 
-PioneerPlanner est développé de manière indépendante avec l’assistance de ChatGPT (OpenAI), comme indiqué dans les [crédits](CREDITS.md). Le code est consultable sous une [licence à code source accessible](LICENSE.txt), et non une licence open source. Les données du jeu et illustrations binaires sont exclues de l’arborescence publique des sources. Le ZIP Windows est destiné aux joueurs.
+PioneerPlanner est développé de manière indépendante avec l’assistance de ChatGPT (OpenAI), comme indiqué dans les [crédits](docs/CREDITS.md). Le code est consultable sous une [licence à code source accessible](LICENSE.txt), et non une licence open source. Les données du jeu et illustrations binaires sont exclues de l’arborescence publique des sources. Le ZIP Windows est destiné aux joueurs.
 
 Independent fan project, not affiliated with or endorsed by SEGA, Sonic Team or Nintendo. All third-party rights remain with their respective owners; attribution does not establish redistribution permission.
 

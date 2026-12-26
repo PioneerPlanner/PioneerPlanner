@@ -16,5 +16,5 @@ Exact revisions, extraction chains and redistribution grounds are not fully esta
 
 Windows x64 — see the bundled Data folder for the files in this build. / Le dossier Data contient les tables livrées, dont celles des boutiques. Les illustrations se trouvent dans Assets. Les portraits de Gulgus et Ill Gill ont été conservés lors du dernier correctif.
 
-Credits and attribution do not establish permission. / Les crédits ne valent pas autorisation. See CREDITS.md and LEGAL-FR-EN.md.
+Credits and attribution do not establish permission. / Les crédits ne valent pas autorisation. See [CREDITS.md](CREDITS.md) and [LEGAL-FR-EN.md](LEGAL-FR-EN.md).
 

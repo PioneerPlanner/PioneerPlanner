@@ -12,4 +12,4 @@
 - Refine usability based on player feedback / affiner l’ergonomie selon les retours des joueurs.
 - Consider Tekker and per-character inventory as possible future enhancements, not committed releases / envisager Tekker et l’inventaire individuel comme évolutions possibles, sans date ni engagement.
 
-[Historical roadmap / Ancienne feuille de route](docs/archive/ROADMAP-v0.3.0.md)
+[Historical roadmap / Ancienne feuille de route](archive/ROADMAP-v0.3.0.md)
