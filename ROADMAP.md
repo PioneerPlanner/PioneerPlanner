@@ -1,13 +1,15 @@
 # Roadmap / Feuille de route
 
-| Internal milestone | Goal / Objectif |
-|---|---|
-| V23 | Techniques encyclopedia / Encyclopédie des techniques |
-| V24 | Shops / Boutiques |
-| V25 | Tekker |
-| V26 | Per-character inventory and equipment / Inventaire et équipements individuels |
-| 0.4.0-beta | Complementary features / Fonctions complémentaires |
-| V27–V28 | Integration, refinements and validation / Interconnexion, finitions et validation |
-| 1.0.0 | Stable release / Version stable |
+## Current / Actuel
 
-Plans may change after testing and feedback. / Le programme peut évoluer selon les tests et retours.
+- v1.0.0: first stable milestone / premier jalon stable.
+- v1.0.1: corrections, especially MAG visuals, labels and save validation / correctifs, notamment visuels des Mags, libellés et validation des sauvegardes.
+
+## Next priorities / Prochaines priorités
+
+- Validate GameCube-specific technique damage, progression and MAG bank/transfer rules / confirmer les dégâts de techniques, la progression et les règles de banque/transfert sur GameCube.
+- Continue checking data accuracy, image provenance and completeness / poursuivre les vérifications des données, de la provenance et de la couverture des images.
+- Refine usability based on player feedback / affiner l’ergonomie selon les retours des joueurs.
+- Consider Tekker and per-character inventory as possible future enhancements, not committed releases / envisager Tekker et l’inventaire individuel comme évolutions possibles, sans date ni engagement.
+
+[Historical roadmap / Ancienne feuille de route](docs/archive/ROADMAP-v0.3.0.md)

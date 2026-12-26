@@ -1,6 +1,6 @@
 # PioneerPlanner — Crédits / Credits
 
-**1.0.0 — crédits / credits.**
+**1.0.1 — crédits / credits.**
 
 - **PioneerPlanner** — conception, développement, interface, rédaction originale, algorithmes et tests du projet / project design, development, interface, original writing, algorithms and tests. Assistance au développement et à la création graphique par ChatGPT / development and graphic assistance from ChatGPT. Attribution des contributions et licence applicable à confirmer avec le responsable / contribution attribution and applicable license to be confirmed by maintainer.
 - **SEGA / Sonic Team** — jeu et univers de Phantasy Star Online ; Nintendo — GameCube. Les droits appartiennent à leurs titulaires respectifs / original game and setting; Nintendo — GameCube. Rights remain with their respective holders. Aucun partenariat ni accord de redistribution établi / no affiliation or redistribution agreement established.

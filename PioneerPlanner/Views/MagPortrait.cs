@@ -11,7 +11,7 @@ namespace PioneerPlanner.Views;
 internal static class MagPortrait
 {
     static string T(string fr,string en)=>Loc.Language=="fr"?fr:en;
-    static string Folder=>Path.Combine(LocalBackupService.Root,"Illustrations","Mags");
+    static string Folder(string? root)=>Path.Combine(root ?? LocalBackupService.Root,"Illustrations","Mags");
     static BitmapSource Read(string file)
     {
         using var stream=File.OpenRead(file);
@@ -31,15 +31,16 @@ internal static class MagPortrait
     }
     internal static bool Recoverable(Exception ex)=>ex is IOException or InvalidDataException or UnauthorizedAccessException
         or NotSupportedException or ArgumentException or FormatException or InvalidOperationException or System.Runtime.InteropServices.COMException;
-    internal static Image Icon(string id,string label,double size)
+    internal static Image Icon(string id,string label,double size,string? profileRoot=null)
     {
         var image=new Image{Width=size,Height=size,Stretch=Stretch.Uniform,ToolTip=label};
         RenderOptions.SetBitmapScalingMode(image,BitmapScalingMode.HighQuality);
-        foreach(var folder in new[]{Folder,Path.Combine(AppContext.BaseDirectory,"Assets","Mags")})
+        var custom=Folder(profileRoot);
+        foreach(var folder in new[]{custom,Path.Combine(AppContext.BaseDirectory,"Assets","Mags")})
         {
             var path=Path.Combine(folder,id+".png");
             if(!File.Exists(path)) continue;
-            try { image.Source=folder==Folder ? Read(path) : PortraitCache.Get(path,Read);return image; }
+            try { image.Source=folder==custom ? Read(path) : PortraitCache.Get(path,Read);return image; }
             catch(Exception ex) when(Recoverable(ex)) { }
         }
         image.Source=Emblem(Convert.ToInt32(id.Substring(2),16));
@@ -80,25 +81,43 @@ internal static class MagPortrait
         }
         var result=new DrawingImage(group);result.Freeze();return result;
     }
-    internal static FrameworkElement Header(string id,string name)
+    internal static FrameworkElement Header(string id,string name,string? profileRoot=null)
     {
         var row=new DockPanel{Margin=new Thickness(0,0,0,8)};
-        var portrait=Icon(id,name,92);
+        var portrait=Icon(id,name,92,profileRoot);
         row.Children.Add(portrait);
         var body=new StackPanel{Margin=new Thickness(14,0,0,0),VerticalAlignment=VerticalAlignment.Center};
         body.Children.Add(new TextBlock{Text=name,FontSize=25,FontWeight=FontWeights.SemiBold,Foreground=Brushes.White});
         var actions=new WrapPanel{Margin=new Thickness(0,5,0,0)};
         var choose=new Button();
         var reset=new Button{Content=T("Par défaut","Use default"),Margin=new Thickness(6,0,0,0)};
-        var path=Path.Combine(Folder,id+".png");
+        var folder=Folder(profileRoot);
+        var path=Path.Combine(folder,id+".png");
+        // Preserve the existing import action on the portrait, including keyboard access.
+        var menuItem=new MenuItem();
+        var menu=new ContextMenu();
+        menu.Items.Add(menuItem);
+        portrait.ContextMenu=menu;
+        portrait.Focusable=true;
+        System.Windows.Automation.AutomationProperties.SetName(portrait,name);
+        menuItem.Click+=(_,_)=>choose.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         void Update(bool refresh=true)
         {
             bool exists=File.Exists(path);
             choose.Content=exists?T("Changer l’image","Change image"):T("Ajouter une image","Add image");
             reset.Visibility=exists?Visibility.Visible:Visibility.Collapsed;
-            if(!refresh)return;
-            var next=Icon(id,name,92);
-            portrait.Source=next.Source;portrait.ToolTip=next.ToolTip;
+            if(refresh)
+            {
+                var next=Icon(id,name,92,profileRoot);
+                portrait.Source=next.Source;
+                portrait.ToolTip=next.ToolTip;
+            }
+            menuItem.Header=choose.Content;
+            // A DrawingImage signals a missing or unreadable bundled portrait.
+            actions.Visibility=exists || portrait.Source is DrawingImage
+                ? Visibility.Visible : Visibility.Collapsed;
+            if(actions.Visibility==Visibility.Collapsed)
+                portrait.ToolTip=name+T(" · Clic droit pour personnaliser"," · Right-click to customize");
         }
         void Error()=>MessageBox.Show(T("Impossible de modifier l’image. Vérifie les droits du dossier et le format du fichier (PNG ou JPEG, 12 Mo et 4096 pixels par côté maximum).","Cannot change image. Check folder permissions and file format (PNG or JPEG, max 12 MB and 4096 pixels per side)."),name);
         choose.Click+=(_,_)=>{
@@ -108,7 +127,7 @@ internal static class MagPortrait
             try {
                 var png=new PngBitmapEncoder();
                 png.Frames.Add(BitmapFrame.Create(Read(dialog.FileName)));
-                Directory.CreateDirectory(Folder);
+                Directory.CreateDirectory(folder);
                 using(var output=File.Create(temp)) png.Save(output);
                 File.Move(temp,path,true);Update();
             } catch(Exception ex) when(Recoverable(ex)){Error();}

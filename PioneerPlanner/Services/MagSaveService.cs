@@ -40,7 +40,7 @@ internal static class MagSaveService
     }
 
     private static bool ValidState(MagSimulator? s, JsonElement catalog) =>
-        s != null && s.Stats != null && s.Stats.Length == 4 &&
+        s != null && s.Form is >= 0 and <= LastRareForm && s.Stats != null && s.Stats.Length == 4 &&
         s.Stats.All(x => x >= 0 && x <= MaxMagLevel * StatScale + StatScale - 1) &&
         s.Level >= InitialMagLevel && s.Level <= MaxMagLevel &&
         s.IQ >= 0 && s.IQ <= MaxMagIQ && s.Synchro >= 0 && s.Synchro <= MaxMagSynchro &&

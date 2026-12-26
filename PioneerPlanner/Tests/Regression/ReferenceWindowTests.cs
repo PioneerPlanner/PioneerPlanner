@@ -92,9 +92,20 @@ internal static partial class Program
             Check(seen.Count==134,"Bestiary coverage");
         });
         Run("MAG: vector portrait and custom image controls",()=>{
-            var header=MagPortrait.Header("0200","Mag");
-            Check(Find<Image>(header).Single().Source!=null && Find<Button>(header).Count()==2,"MAG header");
-            Check(MagPortrait.Icon("0201","Varuna",48).Source!=null,"Simulator icon");
+            InTemporaryRoster(root => {
+                var header=MagPortrait.Header("0200","Mag",root);
+                var portrait=Find<Image>(header).Single();
+                Check(portrait.Source is System.Windows.Media.Imaging.BitmapSource &&
+                    portrait.ContextMenu?.Items.Count==1,"Bundled MAG portrait");
+                Check(Find<WrapPanel>(header).Single().Visibility==Visibility.Collapsed,"Redundant MAG actions");
+                var folder=System.IO.Path.Combine(root,"Illustrations","Mags");
+                System.IO.Directory.CreateDirectory(folder);
+                System.IO.File.Copy(System.IO.Path.Combine(AppContext.BaseDirectory,"Assets","Mags","0200.png"),System.IO.Path.Combine(folder,"0200.png"));
+                var custom=MagPortrait.Header("0200","Mag",root);
+                Check(Find<WrapPanel>(custom).Single().Visibility==Visibility.Visible &&
+                    Find<Button>(custom).Count()==2,"Custom MAG actions");
+                Check(MagPortrait.Icon("0201","Varuna",48,root).Source!=null,"Simulator icon");
+            });
         });
         var items = EncyclopediaCatalog.Load(Path.Combine(data, "items_catalog.json"));
         Run("References: restore the initial shop after multiple links, including hidden categories", () =>
@@ -173,7 +184,7 @@ internal static partial class Program
             Check(tech.LinkedSearch.Visibility == Visibility.Collapsed && tech.SearchBox.Text == "" &&
                 tech.LevelFilter.SelectedIndex == 0 && tech.ChanceToggle.IsChecked == true, "Technique reset");
         });
-        Run("Simulator: explicit estimate, manual override and RAmar cap",()=>{
+        Run("Simulator: missing GC power, manual input and RAmar cap",()=>{
             var tech=new TechniqueEncyclopediaView(TechniqueCatalog.Load(data));
             tech.BindSimulation([new PioneerPlanner.Models.Character{ClassName="RAmar",Level=132}],()=>EnemyCatalog.Load(Path.Combine(data,"enemies.json")));
             tech.SearchBox.Text="030200";
@@ -185,7 +196,10 @@ internal static partial class Program
             tech.SimMst.Text="1000";
             tech.SimResistance.Text="20";
             Click(tech.SimCalculate);
-            Check(tech.SimResult.Text.Contains("289") && tech.SimResult.Text.Contains("Estim") && tech.SimNote.Text.Contains("GameCube") && (tech.SimCalculate.Content as string is "Calculer" or "Calculate"),"Estimate");
+            Check(tech.SimResult.Text.Contains("289") && tech.SimNote.Text.Contains("Blue Burst") && tech.SimNote.Text.Contains("GameCube"),"Explicit estimated fallback");
+            tech.SimResistance.Text="21";
+            Check(tech.SimResult.Text is "Puissance de base requise" or "Base power required","Estimate invalidated");
+            tech.SimResistance.Text="20";
             tech.SimPower.Text="500";
             Click(tech.SimCalculate);
             Check(tech.SimResult.Text.Contains("240") && !tech.SimResult.Text.Contains("Estim"),"Manual");

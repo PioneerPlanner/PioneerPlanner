@@ -174,8 +174,6 @@ public partial class TechniqueEncyclopediaView
         var profile=Profile;
         var cls=profile?.ClassName??SelectedClass;
         int n=_simLevel;
-        bool estimate=t.Id<=9 && Neutral.IsChecked!=true && string.IsNullOrWhiteSpace(SimPower.Text)
-            && Sim.DefaultPower(t.Id,n)==null && Sim.BurstPower(t.Id,n)!=null;
         SimCalculate.Content=L("Calculer","Calculate");
         SimResult.Text="—"; SimDetail.Text="";
         SimNote.Text=_loadError?L("Certaines données sont indisponibles. Utilise la saisie manuelle.","Some data is unavailable. Use manual input."):"";
@@ -258,23 +256,27 @@ public partial class TechniqueEncyclopediaView
             return;
         }
         int power;
-        if(estimate)
+        bool estimated=false;
+        if(string.IsNullOrWhiteSpace(SimPower.Text))
         {
-            power=Sim.BurstPower(t.Id,n)!.Value;
-            Note(L("Dégâts estimés à partir de données non validées sur GameCube. Pour une mesure en jeu, utilise les dégâts observés.",
-                "Damage estimated using data not validated on GameCube. For in-game measurements, use observed damage."));
-            if(!confirm)
+            if(Sim.DefaultPower(t.Id,n) is int known) power=known;
+            else if(confirm && Sim.BurstPower(t.Id,n) is int fallback)
             {
-                SimResult.Text=title+L("Clique sur Calculer pour estimer les dégâts","Click Calculate to estimate damage");
-                SimDetail.Text=info;
+                power=fallback;
+                estimated=true;
+            }
+            else
+            {
+                SimResult.Text=L("Puissance de base requise","Base power required");
+                Note(L("Clique sur Calculer pour une estimation, ou saisis une puissance de base.",
+                       "Click Calculate for an estimate, or enter base power."));
                 return;
             }
-            title+=L("Estimation · ","Estimate · ");
         }
-        else if(string.IsNullOrWhiteSpace(SimPower.Text) && Sim.DefaultPower(t.Id,n) is int known) power=known;
         else if(!Input(SimPower,1,99999,out power)) return;
         SimResult.Text=title+$"≈ {Sim.Damage(mst,power,total,res)} "+L("dégâts (HP)","damage (HP)");
         SimDetail.Text=info+$"\n({mst} + {power}) / 5 {factor}";
-        if(!estimate) Note(power==Sim.DefaultPower(t.Id,n)?L("Puissance issue d’un exemple GameCube communautaire.","Power from a GameCube community example."):L("Puissance saisie manuellement.","Manually supplied power."));
+        if(estimated) Note(L("Estimation issue de Blue Burst, non vérifiée sur GameCube.","Blue Burst estimate, not verified on GameCube."));
+        else Note(power==Sim.DefaultPower(t.Id,n)?L("Puissance issue d’un exemple GameCube communautaire.","Power from a GameCube community example."):L("Puissance saisie manuellement.","Manually supplied power."));
     }
 }

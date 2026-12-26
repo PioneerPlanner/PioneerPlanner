@@ -18,7 +18,7 @@ internal static partial class Program
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         var data = args.Length == 0 ? Path.Combine(AppContext.BaseDirectory, "Data") : args[0];
-        Console.WriteLine("PioneerPlanner — V1.0.0 regression tests");
+        Console.WriteLine("PioneerPlanner — V1.0.1 regression tests");
         System.Windows.Application? app = null;
         try
         {
@@ -87,7 +87,7 @@ internal static partial class Program
                     Check(!error.Text.Contains("PRIVATE-") && !error.Text.Contains(secretId.ToString()), "Private diagnostic fields leaked");
                     using(var doc=JsonDocument.Parse(error.Text)) {
                         var root=doc.RootElement;
-                        Check(root.GetProperty("milestone").GetString()=="V1.0.0", "Diagnostic milestone mismatch");
+                        Check(root.GetProperty("milestone").GetString()=="V1.0.1", "Diagnostic milestone mismatch");
                         Check(root.GetProperty("outcome").GetString()=="error", "Missing error status");
                         Check(root.GetProperty("input").GetProperty("characterClass").GetString()=="RAmar", "Missing class");
                         Check(root.GetProperty("error").GetProperty("type").GetString()=="IOException", "Missing error type");
@@ -148,6 +148,7 @@ internal static partial class Program
                                 }
                 Check(rows == 22544, "Drop reference count changed");
             });
+            FinishingTests(catalog);
             EncyclopediaTests(data);
             WeaponTests(data);
             ArmorTests(data);

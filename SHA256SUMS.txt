@@ -1,1 +1,2 @@
 7ce7fd021c56b98e34e46f566c9baeddd93ce95f5bb21f45b60b35e94babe765  PioneerPlanner-v1.0.0-win-x64.zip
+92fdd776d4ec616f837e53f0779a11101bd89fc5522f324853526557f7c7f1a4  PioneerPlanner-v1.0.1-win-x64.zip

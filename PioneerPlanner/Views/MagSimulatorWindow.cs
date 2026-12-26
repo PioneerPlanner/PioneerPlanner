@@ -68,7 +68,7 @@ public sealed class MagSimulatorWindow : UserControl
         setup.Children.Add(Text(Loc.T("Mag.ChooseItsFormAndOwner"),12));
         var startNotice=Text(Loc.F("Mag.StartSyncModelNotice", InitialMagSynchro),12);startNotice.Foreground=B("#EBC886");setup.Children.Add(startNotice);
         var transferNotice=Text(Loc.T("Mag.TransferModelNotice"),12);transferNotice.Foreground=B("#EBC886");setup.Children.Add(transferNotice);
-        form.DisplayMemberPath="Name";for(int i=0;i<66;i++)form.Items.Add(new Choice(i,GetItemName(Mag(i))));form.SelectedIndex=0;Field(setup,Loc.T("Mag.Form"),form);
+        form.DisplayMemberPath="Name";for(int i=0;i<=LastRareForm;i++)form.Items.Add(new Choice(i,GetItemName(Mag(i))));form.SelectedIndex=0;Field(setup,Loc.T("Mag.Form"),form);
         var a=setup;var b=setup;
         foreach(var s in classes)cls.Items.Add(s);cls.SelectedIndex=0;Field(a,Loc.T("L024"),cls);
         foreach(var s in GameConstants.Sections)section.Items.Add(s);section.ItemTemplate=SectionIdIcon.StringTemplate();section.SelectedIndex=0;Field(b,"Section ID",section);
@@ -80,7 +80,7 @@ public sealed class MagSimulatorWindow : UserControl
         foreach(var field in levels){NumericInput.Attach(field);field.TextChanged+=(_,_)=>UpdateAllocation();}
         NumericInput.Attach(iq);NumericInput.Attach(sync);
         Field(precise,"IQ (0–200)",iq);Field(precise,Loc.T("Mag.Synchro0120"),sync);
-        previewBlast.Foreground=B("#54D5EC");previewBlast.Margin=new Thickness(0,8,0,4);setup.Children.Add(previewBlast);setup.Children.Add(previewIcons);
+        previewBlast.TextWrapping=TextWrapping.Wrap;previewBlast.Foreground=B("#54D5EC");previewBlast.Margin=new Thickness(0,8,0,4);setup.Children.Add(previewBlast);setup.Children.Add(previewIcons);
         var pbPanel=new StackPanel();advanced.Header=Loc.T("Mag.ExistingPhotonBlastsOptional");advanced.Foreground=Brushes.White;advanced.Content=pbPanel;setup.Children.Add(advanced);
         for(int i=0;i<3;i++){pb[i]=new ComboBox();pb[i].Items.Add(Loc.T("Mag.None"));foreach(var n in names)pb[i].Items.Add(n);pb[i].SelectedIndex=0;Field(pbPanel,$"PB {i+1}",pb[i]);}
         var actions=new WrapPanel();actions.Children.Add(newMagButton=Button(Loc.T("Mag.NewMag"),()=>{requiredLevel=0;form.IsEnabled=true;exact.IsEnabled=true;UpdateAllocation();form.SelectedIndex=0;for(int i=0;i<4;i++){levels[i].Text=i==0?"5":"0";bars[i].Value=0;}iq.Text="0";sync.Text=InitialMagSynchro.ToString();foreach(var p in pb)p.SelectedIndex=0;exact.IsChecked=true;editing=false;Start();}));precise.Children.Add(startButton=Button(Loc.T("Mag.StartSimulation"),Start));
@@ -144,7 +144,21 @@ public sealed class MagSimulatorWindow : UserControl
     }
 
     void SetDefaultBlast(){if(form.SelectedItem is not Choice c)return;int n=Param(c.Id,"PhotonBlast");for(int i=0;i<3;i++)pb[i].SelectedIndex=i==0&&n>=0&&n<6?n+1:0;}
-    void ShowPreview(){historyScroll.Visibility=Visibility.Collapsed;historyHeading.Visibility=Visibility.Collapsed;if(form.SelectedItem is not Choice c)return;int n=Param(c.Id,"PhotonBlast");previewBlast.Text=Loc.T("Mag.FormPhotonBlast")+(n>=0&&n<6?names[n]:Loc.T("Mag.None"));previewIcons.Children.Clear();previewIcons.Children.Add(MagVisuals.Badge("Mags",$"02{c.Id:X2}",GetItemName(Mag(c.Id)),36));if(n>=0&&n<6)previewIcons.Children.Add(MagVisuals.Badge("PhotonBlasts",n.ToString(),names[n],28));RenderFoods(c.Id,false);}
+    void ShowPreview()
+    {
+        historyScroll.Visibility=Visibility.Collapsed;
+        historyHeading.Visibility=Visibility.Collapsed;
+        previewIcons.Children.Clear();
+        previewBlast.Text="";
+        if(form.SelectedItem is not Choice c)return;
+        int n=Param(c.Id,"PhotonBlast");
+        bool learned=n>=0 && n<names.Length;
+        previewBlast.Text=learned ? Loc.T("Mag.LearnedBlast")
+            : Loc.T("Mag.FormPhotonBlast")+Loc.T("Mag.None");
+        previewIcons.Children.Add(MagVisuals.Badge("Mags",$"02{c.Id:X2}",GetItemName(Mag(c.Id)),36));
+        if(learned)previewIcons.Children.Add(MagVisuals.Badge("PhotonBlasts",n.ToString(),names[n],28));
+        RenderFoods(c.Id,false);
+    }
     void Start(){if(!form.IsEnabled){UpdateAllocation();if(startButton?.IsEnabled!=true)return;}var s=new MagSimulator{Form=((Choice)form.SelectedItem).Id};if(exact.IsChecked!=true){s.Stats=editing?(int[])state.Stats.Clone():GameConstants.InitialMagStats();s.IQ=editing?state.IQ:0;s.Synchro=editing?state.Synchro:InitialMagSynchro;}else {for(int i=0;i<4;i++){if(!int.TryParse(levels[i].Text,out int n)||n<0||n>MaxMagLevel){Error();return;}s.Stats[i]=n*StatScale+(int)bars[i].Value;}if(s.Level<InitialMagLevel||s.Level>MaxMagLevel||!int.TryParse(iq.Text,out s.IQ)||s.IQ<0||s.IQ>MaxMagIQ||!int.TryParse(sync.Text,out s.Synchro)||s.Synchro<0||s.Synchro>MaxMagSynchro){Error();return;}}s.PB=pb.Select(x=>x.SelectedIndex-1).Where(x=>x>=0).ToArray();if(s.PB.Distinct().Count()!=s.PB.Length){Error();return;}bool same=editing&&s.Form==state.Form&&s.IQ==state.IQ&&s.Synchro==state.Synchro&&s.Stats.SequenceEqual(state.Stats)&&s.PB.SequenceEqual(state.PB);state=s;active=true;if(!same){undo.Clear();historyEntries.Clear();batchSizes.Clear();batchNames.Clear();history.Children.Clear();changes.Text="";}status.Text=exact.IsChecked==true?Loc.T("Mag.InitialValuesDeclaredExact"):Loc.T("Mag.EstimatedSimulationInitialGaugesAreApproximate");ShowDashboard();Refresh();}
     void ShowDashboard(){requiredLevel=0;form.IsEnabled=true;exact.IsEnabled=true;UpdateAllocation();editing=false;setup.Visibility=Visibility.Collapsed;dashboard.Visibility=Visibility.Visible;historyScroll.Visibility=Visibility.Visible;historyHeading.Visibility=Visibility.Visible;Refresh();}
     void Edit(){loading=true;editing=true;exact.IsChecked=true;savedClass=cls.SelectedIndex;savedSection=section.SelectedIndex;form.SelectedIndex=state.Form;for(int i=0;i<4;i++){levels[i].Text=(state.Stats[i] / StatScale).ToString();bars[i].Value=state.Stats[i]%StatScale;}iq.Text=state.IQ.ToString();sync.Text=state.Synchro.ToString();for(int i=0;i<3;i++)pb[i].SelectedIndex=i<state.PB.Length?state.PB[i]+1:0;setup.Visibility=Visibility.Visible;dashboard.Visibility=Visibility.Collapsed;loading=false;advanced.IsExpanded=false;UpdateAllocation();ShowPreview();}

@@ -1,6 +1,6 @@
 # PioneerPlanner — Mentions / Legal information
 
-**1.0.0 — documentation du candidat / candidate documentation.**
+**1.0.1 — documentation de version / release documentation.**
 
 ## Français
 

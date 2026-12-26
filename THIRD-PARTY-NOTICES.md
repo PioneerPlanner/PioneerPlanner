@@ -1,4 +1,4 @@
-# Third-party notices / Notices tierces — 1.0.0
+# Third-party notices / Notices tierces — 1.0.1
 
 Windows runtime notices / Notices du runtime Windows — `Notices/`.
 

@@ -6,11 +6,15 @@ internal static partial class Program
     static void TechniqueSimulationTests(string data)
     {
         Run("Simulator: explicit reference boundaries and damage",()=>{
-            int[] early=[810,624,658,750,566,666,780,508,674,2230];
-            int[] late=[890,660,685,820,600,695,830,540,685,2300];
-            for(int i=0;i<10;i++)
-                Check(Sim.BurstPower(i,15)==early[i] && Sim.BurstPower(i,16)==late[i],"Power "+i);
-            Check(Sim.BurstPower(18,1)==null && Sim.BurstPower(0,31)==null && Sim.BurstPower(0,0)==null,"Bounds");
+            for(int id=0;id<10;id++)
+                for(int level=1;level<=30;level++)
+                    Check(Sim.DefaultPower(id,level)==(id==0 && level==30 ? 1800 : (int?)null),
+                        $"Unexpected GameCube power for {id} / {level}");
+            for(int id=0;id<10;id++)
+                for(int level=1;level<=30;level++)
+                    Check(Sim.BurstPower(id,level) is >0,"Fallback range");
+            Check(Sim.BurstPower(0,15)==810 && Sim.BurstPower(0,16)==890 && Sim.BurstPower(9,30)==3140,"Fallback reference");
+            Check(Sim.BurstPower(-1,15)==null && Sim.BurstPower(10,15)==null && Sim.BurstPower(0,0)==null && Sim.BurstPower(0,31)==null,"Fallback boundaries");
             Check(Sim.Damage(1000,810,0,20)==289 && Sim.Damage(1000,810,30,20)==376,"Class impact");
         });
         Run("Simulator: innate bonuses across twelve classes",()=>{

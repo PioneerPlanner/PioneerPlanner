@@ -4,9 +4,9 @@
 	  <AssemblyName>PioneerPlanner</AssemblyName>
 	  <Product>PioneerPlanner</Product>
 	  <Authors>PioneerPlanner</Authors>
-	  <Version>1.0.0</Version>
-	  <AssemblyVersion>1.0.0.0</AssemblyVersion>
-	  <FileVersion>1.0.0.0</FileVersion>
+	  <Version>1.0.1</Version>
+	  <AssemblyVersion>1.0.1.0</AssemblyVersion>
+	  <FileVersion>1.0.1.0</FileVersion>
 	  <Description>Planificateur de personnages pour Phantasy Star Online Episode I &amp; II.</Description>
 	  <Copyright>Copyright © 2026 PioneerPlanner</Copyright>
     <OutputType>WinExe</OutputType>

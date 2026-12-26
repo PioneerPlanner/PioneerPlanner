@@ -25,7 +25,7 @@ internal static class TechniqueSimulation
     internal static int Megid(int baseChance,int edk) => Math.Clamp(baseChance-edk,0,100);
     internal static int? DefaultPower(int id,int level) => id==0 && level==30 ? 1800 : null;
 
-    // External reference, only on explicit request. Never a GameCube default.
+    // Blue Burst reference coefficients restored from v1.0.0; explicit estimates only.
     private static readonly (int Base,int Growth,int LateBase,int LateGrowth)[] Burst =
     [
         (110,50,-85,65),(260,26,30,42),(350,22,370,21),

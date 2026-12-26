@@ -180,15 +180,18 @@ internal sealed class MagWorkspace : UserControl
     private void ShowEntry()
     {
         detail.Children.Clear(); if(list.SelectedItem is not Entry e)return; var p=e.Parameters; int V(string k)=>p.GetProperty(k).GetInt32();
-        detail.Children.Add(MagPortrait.Header(e.Id,e.Name));
+        detail.Children.Add(MagPortrait.Header(e.Id,e.Name,profileRoot));
         detail.Children.Add(new Border{Background=B("#18354A"),CornerRadius=new CornerRadius(6),Padding=new Thickness(10,4,10,4),Child=Text(StageName(Stage(e))+"  •  "+TableName(Feed(e)),14)});
         
         var pages=new TabControl{Margin=new Thickness(0,10,0,0),Background=B("#0B1220"),BorderBrush=B("#304359"),Foreground=Brushes.White}; detail.Children.Add(pages);
         StackPanel Page(string name){var panel=new StackPanel{Margin=new Thickness(8),Background=B("#0B1220")}; pages.Items.Add(new TabItem{Header=name,Content=panel});return panel;}
         var overview=Page(Loc.T("Mag.Overview")); var feeding=Page(Loc.T("Mag.Feeding2")); var evolution=Page(Loc.T("Mag.Evolution"));
-        string[] pb = GameConstants.PhotonBlastNames; int b=V("PhotonBlast"); overview.Children.Add(Text("Photon Blast",14)); var pbBadge=MagVisuals.Badge("PhotonBlasts",b.ToString(),b>=0&&b<pb.Length?pb[b]:Loc.T("Mag.None"));
+        string[] pb = GameConstants.PhotonBlastNames;
+        int b=V("PhotonBlast");
+        overview.Children.Add(Text(Loc.T("Mag.LearnedBlast"),14));
         if(b>=0 && b<pb.Length)
         {
+            var pbBadge=MagVisuals.Badge("PhotonBlasts",b.ToString(),pb[b]);
             var description = Loc.PhotonBlastDescription(b);
             var tooltipContent=new StackPanel{MaxWidth=300};
             tooltipContent.Children.Add(new TextBlock{Text=pb[b],Foreground=B("#54D5EC"),FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,5)});
@@ -205,8 +208,9 @@ internal sealed class MagWorkspace : UserControl
             ToolTipService.SetInitialShowDelay(pbBadge,150);
             ToolTipService.SetBetweenShowDelay(pbBadge,100);
             ToolTipService.SetShowDuration(pbBadge,12000);
+            overview.Children.Add(pbBadge);
         }
-        overview.Children.Add(pbBadge);
+        else overview.Children.Add(Text(Loc.T("Mag.None"),14));
         overview.Children.Add(Text(Loc.T("Mag.SpecialEffects"),18));
         var effects=new System.Windows.Controls.Primitives.UniformGrid{Columns=2,Margin=new Thickness(0,0,0,8)}; overview.Children.Add(effects);
         foreach(var x in new[]{("OnBoss",Loc.T("Mag.BossArena")),("OnPBFull",Loc.T("Mag.FullPBGauge")),("OnLowHP",Loc.T("Mag.LowHP")),("OnDeath",Loc.T("Mag.Death"))}) { int n=V(x.Item1); var card=new StackPanel();var label=Text(x.Item2,12);label.Foreground=B("#9BAFC5");card.Children.Add(label);var value=Text(DescribeMagEffect(n),15);value.FontWeight=FontWeights.SemiBold;card.Children.Add(value);effects.Children.Add(new Border{Background=B("#152233"),CornerRadius=new CornerRadius(6),Padding=new Thickness(8,2,8,2),Margin=new Thickness(0,0,6,6),Child=card}); }
@@ -219,7 +223,6 @@ internal sealed class MagWorkspace : UserControl
         var grid=MagFeedingTable.Create(false);
         MagFeedingTable.Header(grid,Loc.T("Mag.Food"),false);
         var table=tables[V("FeedTable")]; for(int i=0;i<foods.Length;i++) { MagFeedingTable.Cell(grid,i+1,0,MagFeedingTable.Text(NameOf(catalog.GetProperty(foods[i])),0)); for(int c=0;c<keys.Length;c++){int n=table[i].GetProperty(keys[c]).GetInt32();MagFeedingTable.Cell(grid,i+1,c+1,MagFeedingTable.Text(n.ToString("+0;-0;0"),c+1,n));} } feeding.Children.Add(grid);
-        if(stage==4) evolution.Children.Add(Text(Loc.T("Mag.DetailedRequirementsPendingVerification2"),13));
         var sim=new Button{Content=Loc.T("Mag.OpenFeedingSimulator"),Margin=new Thickness(0,10,0,0),HorizontalAlignment=HorizontalAlignment.Left}; sim.Click+=(_,_)=>{if(simulatorVisited && !simulator.HasSimulation && !MainWindow.Confirm(Window.GetWindow(this), "Nav.Sim")) return; if(simulator.PrepareFromEncyclopedia(form,stage switch {0=>InitialMagLevel,1=>FirstEvolutionLevel,2=>SecondEvolutionLevel,3=>ThirdEvolutionLevel,4=>RareEvolutionLevel,_=>0}))navigation.SelectedIndex=1;}; detail.Children.Add(sim);
         pages.SelectedIndex=detailTabIndex;
         pages.SelectionChanged+=(_,args)=>{if(args.Source==pages && pages.SelectedIndex>=0)detailTabIndex=pages.SelectedIndex;};
